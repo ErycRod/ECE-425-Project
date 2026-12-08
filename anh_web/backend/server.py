@@ -231,7 +231,8 @@ def flags():
         "profile_note": profile_info["note"],
         "accuracy_pending": accuracy["pending"],
         "accuracy_source": accuracy["source"],
-        "model_file_found": os.path.exists(data.VLM_PATH),
+        "model_file_found": os.path.exists(data.VLM_PATH) and not MODEL_DISABLED,
+        "model_disabled": MODEL_DISABLED,
     }
 
 
@@ -341,7 +342,16 @@ def load_model():
         return _load_model_locked()
 
 
+# The free online demo (deploy/render) has 512 MB of memory, too little for SmolVLM, so it
+# sets EDGEVLM_NO_MODEL=1: everything else works, and "Ask the model" explains why it is off.
+MODEL_DISABLED = os.environ.get("EDGEVLM_NO_MODEL") == "1"
+MODEL_DISABLED_MESSAGE = ("The online demo runs without the model so it fits on free hosting. "
+                          "Run the site on your own computer to ask SmolVLM (see the README).")
+
+
 def _load_model_locked():
+    if MODEL_DISABLED:
+        return None, MODEL_DISABLED_MESSAGE
     path = data.VLM_PATH
     if not os.path.exists(path):
         return None, "Model not connected yet (waiting for eryc_model/vlm.py)"

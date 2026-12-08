@@ -51,14 +51,19 @@ export default function AskPanel(props) {
     setBusy(false);
   }
 
+  // the free online demo has no model (see deploy/render); say so instead of a dead button
+  const disabled = Boolean(props.flags && props.flags.model_disabled);
+
   let canAsk = true;
-  if (imageFile === null || question.trim() === "" || busy) {
+  if (imageFile === null || question.trim() === "" || busy || disabled) {
     canAsk = false;
   }
 
   // status pill in the corner
   let statusPill;
-  if (reply && reply.connected) {
+  if (disabled) {
+    statusPill = <span className="badge">MODEL OFF IN ONLINE DEMO</span>;
+  } else if (reply && reply.connected) {
     statusPill = <span className="badge badge-ok">MODEL CONNECTED</span>;
   } else if (props.flags && props.flags.model_file_found) {
     statusPill = <span className="badge badge-ok">MODEL FILE FOUND</span>;
@@ -100,6 +105,14 @@ export default function AskPanel(props) {
     );
   } else if (reply) {
     result = <p className="ask-message">{reply.message}</p>;
+  } else if (disabled) {
+    result = (
+      <p className="ask-message">
+        The online demo runs without SmolVLM so it fits on free hosting (512 MB of memory). Every
+        other part of the site works here. To ask the model about your own image, run the site on
+        your computer (see the README on GitHub).
+      </p>
+    );
   } else {
     result = <p className="muted-text">The answer will show here.</p>;
   }

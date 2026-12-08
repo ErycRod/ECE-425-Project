@@ -9,6 +9,7 @@ import sys
 import pytest
 
 import data
+import server
 from conftest import write_json
 from perf_model import DEFAULT_RESULTS, design_clock_power, estimate, load_results, phase_time
 
@@ -373,6 +374,17 @@ def test_model_file_flag(client, fake_files):
     write_fake_model(fake_files / "vlm.py", "def answer(image_bytes, question):\n    return 'ok'\n")
     flags = client.get("/api/config").json()["flags"]
     assert flags["model_file_found"] is True
+
+
+def test_model_disabled_for_online_demo(client, fake_files, monkeypatch):
+    # deploy/render sets EDGEVLM_NO_MODEL=1: the model file is there, but the demo says it is off
+    write_fake_model(fake_files / "vlm.py", "def answer(image_bytes, question):\n    return 'ok'\n")
+    monkeypatch.setattr(server, "MODEL_DISABLED", True)
+    flags = client.get("/api/config").json()["flags"]
+    assert flags["model_disabled"] is True and flags["model_file_found"] is False
+    body = ask_model(client, "What is it?")
+    assert body["connected"] is False and body["answer"] is None
+    assert "online demo" in body["message"]
 
 
 def test_figures(client):
