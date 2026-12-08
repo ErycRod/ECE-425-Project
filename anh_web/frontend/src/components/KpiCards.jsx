@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Badge from "./Badge.jsx";
 import Icon from "./Icon.jsx";
 import InfoTip from "./InfoTip.jsx";
-import { isMissing, formatNumber, compareText, findDesign, smartDecimals, humanDuration } from "../format.js";
+import { isMissing, formatNumber, compareText, compareTone, findDesign, smartDecimals, humanDuration } from "../format.js";
 
 const TWEEN_MS = 300;
 
@@ -70,7 +70,7 @@ function KpiCard(props) {
   // no comparison line on the starting design itself (it would just say "baseline" 4 times)
   let compare = null;
   if (props.compare && !props.compare.startsWith("baseline")) {
-    compare = <div className="kpi-compare">{props.compare}</div>;
+    compare = <div className={"kpi-compare kpi-compare-" + compareTone(props.compare)}>{props.compare}</div>;
   }
 
   let note = null;

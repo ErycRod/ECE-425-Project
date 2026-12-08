@@ -60,12 +60,16 @@ export default function HeroAnswer(props) {
   if (props.accuracy && props.accuracy[String(e.bits)]) {
     const right = Math.round(props.accuracy[String(e.bits)].score * 100);
     let reference = "";
+    // more than 5 points below full precision gets a warning, like the verdict's Accuracy tile
+    let warn = false;
     if (props.accuracy.full) {
-      reference = " (" + Math.round(props.accuracy.full.score * 100) + "% with full-precision weights)";
+      const full = Math.round(props.accuracy.full.score * 100);
+      reference = " (" + full + "% with full-precision weights)";
+      warn = full - right > 5;
     }
     quality = (
-      <p className="hero-quality">
-        <Icon name="check" size={15} /> With {e.bits}-bit weights it answers <strong>{right}%</strong> of our{" "}
+      <p className={warn ? "hero-quality hero-quality-warn" : "hero-quality"}>
+        <Icon name={warn ? "alert" : "check"} size={15} /> With {e.bits}-bit weights it answers <strong>{right}%</strong> of our{" "}
         {props.accuracy.n} test questions right{reference}.
       </p>
     );

@@ -1,0 +1,654 @@
+\documentclass[journal]{vgtc}                     % final (journal style)
+%\documentclass[journal,hideappendix]{vgtc}        % final (journal style) without appendices
+%\documentclass[review,journal]{vgtc}              % review (journal style)
+%\documentclass[preprint,journal]{vgtc}            % preprint (journal style)
+
+%% Online ID (keep as 0 for course submission)
+\onlineid{0}
+
+%% Category (only shown in review mode)
+\vgtccategory{Research}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%% LOAD PACKAGES %%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\graphicspath{{figs/}{figures/}{pictures/}{images/}{./}}
+
+\usepackage{booktabs}                  % professional tables
+\usepackage{ccicons}                   % creative commons icons
+\usepackage{mathptmx}                  % matching math font
+\usepackage{amsmath}
+
+%% ---- Fill these in once they exist (they are used in the abstract and Supplemental Materials) ----
+\newcommand{\liveurl}{https://USERNAME-edgevlm-lab.hf.space}           % TODO: Hugging Face Space URL
+\newcommand{\videourl}{https://YOUR-VIDEO-LINK}                        % TODO: demo video link
+\newcommand{\repourl}{https://github.com/ErycRod/ECE-425-Project}
+
+%% Paper title.
+\title{EdgeVLM Lab: An Explorable for How Accelerator Design Choices Shape Vision-Language Model Speed on an Edge FPGA}
+
+%% Authors
+\author{%
+  Lucius Casertano,
+  Eryc Rodriguez, and
+  Anh Tran\\[4pt]
+  Instructor: Jyotikrishna Dass
+}
+
+\authorfooter{
+  \item
+    Lucius Casertano, Eryc Rodriguez, and Anh Tran are with the Department of Electrical and
+    Computer Engineering, University of Arizona (team P10, ECE 425/525, Fall 2026).
+    E-mail: \{luciuscasertano\,$|$\,ERYC-NETID\,$|$\,ANH-NETID\}@arizona.edu.  % TODO: teammates' e-mails
+}
+
+%% Abstract section.
+\abstract{%
+  Small vision-language models (VLMs) are moving onto edge hardware, but how an accelerator's
+  design decides how long a user waits for an answer is hard to see: the answer is spread across
+  profilers, RTL simulators, synthesis tools and spreadsheets. We present \textbf{EdgeVLM Lab}, a web-based explorable
+  in which learners resize a systolic-array accelerator, change its weight precision and memory
+  bandwidth, and see SmolVLM-256M's time to first word, writing speed, energy, FPGA
+  resources and accuracy update instantly. Every number comes from our own parameterized Verilog array,
+  synthesized for a Zynq-7020, a measured model workload, and a 100-question accuracy evaluation
+  at 16, 8 and 4 bits. Four levels mapped to Bloom's taxonomy move from an animated
+  multiply-accumulate dataflow, through linked charts and self-checking tasks, to a design
+  builder that ranks a custom array, generates its Verilog and validates its estimates against
+  Vivado. Two usage scenarios show learners discovering that a bigger array shortens the wait for
+  the first word while fewer bits make the model write faster, that 8-bit multipliers can be
+  slower than 16-bit ones on an FPGA, and that 8-bit weights are free in accuracy while plain
+  4-bit weights are not.
+  %
+  The live system, source code, and demo video are available at \url{\liveurl}.
+}
+
+%% Keywords (Index Terms). Capitalize first letter and end with a period.
+\keywords{Visual analytics, interactive machine learning, explainable AI, hardware accelerators, vision-language models, quantization.}
+
+%% Teaser figure (Page 1, full width of the abstract block).
+\teaser{
+  \centering
+  \includegraphics[width=\linewidth, alt={Annotated screenshot of the EdgeVLM Lab Intermediate level.}]{teaser}
+  \caption{%
+    \textbf{EdgeVLM Lab, Intermediate level} (16$\times$16 array, 4-bit weights, 1~GB/s).
+    \textbf{(A)} Level tabs labeled with their Bloom's-taxonomy goals.
+    \textbf{(B)} Design controls: array size, bits per weight and memory bandwidth, plus the two-line ``main lesson''.
+    \textbf{(C)} The answer in one sentence: total wait, first word, writing speed and accuracy (amber because 4-bit weights lose 30 points), with the phase that dominates the wait.
+    \textbf{(D)} Result cards, each compared with the 4$\times$4/16-bit starting design.
+    \textbf{(E)} Linked chart tabs; the tradeoff chart places all nine synthesized designs by first-word time ($x$) and writing speed ($y$), and clicking a point selects that design.
+    \textbf{(F)} Tasks tagged Apply or Analyze that tick themselves when the current design meets them, followed by an explain-why question.%
+  }
+  \label{fig:teaser}
+}
+
+%% Uncomment below to disable the IEEE manuscript note or copyright space for course reports
+%\renewcommand{\manuscriptnotetxt}{}
+%\nocopyrightspace
+
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%% START OF THE PAPER %%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\firstsection{Introduction}
+
+\maketitle
+
+Vision-language models such as SmolVLM~\cite{marafioti2025smolvlm} are small enough to imagine
+running on a camera or a \$100 FPGA board, and engineers increasingly ask a concrete question:
+\emph{if I put this model on that chip, how long will someone wait for an answer, and should I
+spend my chip on more multipliers or on fewer bits per weight?} Answering it today means stitching
+together a model profiler, an RTL simulator, a synthesis tool and a spreadsheet. Each tool shows one
+slice. A textbook roofline plot~\cite{williams2009roofline} explains compute- and memory-bound
+kernels in general, a systolic-array diagram~\cite{kung1982systolic} explains how a matrix multiply
+flows through a grid, and a quantization paper reports accuracy, but none of them lets a learner
+change one design choice and watch all the consequences at once.
+
+The consequences are also counterintuitive. A VLM answers in two very different phases. Before the
+first word, the vision encoder and the prompt prefill do an enormous amount of arithmetic, so more
+multipliers shorten the wait. After that, every new word re-reads all language-model weights while
+doing little arithmetic, so fewer bits per weight, not more multipliers, make the model write
+faster. On an FPGA there is a further twist: 16-bit multipliers fit in fast DSP blocks while 8- and
+4-bit ones are built from slower logic, so fewer bits can make the first word \emph{slower}. Finally,
+fewer bits eventually cost correctness, which speed-only tools do not show.
+
+We built \textbf{EdgeVLM Lab} (\cref{fig:teaser}) to make these trade-offs visible and explorable.
+Our contributions are:
+\begin{itemize}
+  \item \textbf{Interactive Visual AI System:} a four-level web explorable, organized by Bloom's
+  taxonomy~\cite{anderson2001taxonomy}, that links an animated systolic dataflow, plain-language
+  answers, linked charts, self-checking tasks and a custom-accelerator builder to one shared design
+  state, so a single control change updates every view in a few milliseconds.
+  \item \textbf{Technical Implementation / Model Integration:} a pipeline grounded in real artifacts:
+  a parameterized, verified Verilog systolic array synthesized in nine configurations for a
+  Zynq-7020; a roofline model driven by SmolVLM-256M's measured workload; a resource estimator
+  validated against Vivado on sizes it never saw; a 100-question VQAv2~\cite{goyal2017vqav2}
+  accuracy evaluation at 16, 8 and 4 bits; and live SmolVLM inference on uploaded images.
+  \item \textbf{Usage Scenarios \& Insights:} two scenarios, a student and an embedded engineer,
+  showing what the tool reveals: the two-phase bottleneck, the DSP-versus-LUT surprise, that 8-bit
+  weights keep full accuracy while plain 4-bit weights do not, and that the fastest first word on
+  this chip comes from a small 16-bit array that fits entirely in DSP blocks.
+\end{itemize}
+
+
+\section{Background and Related Work}
+\label{sec:related_work}
+
+\subsection{Technical and Domain Background}
+\label{sec:background}
+
+\textbf{VLM inference.} SmolVLM-256M~\cite{marafioti2025smolvlm} answers a question about an image
+in three phases: a vision encoder turns image tiles into tokens; the language model \emph{prefills}
+all image and question tokens at once; and \emph{decode} writes the answer one token (``word'') at a
+time, re-reading every language-model weight for each token. Profiling the real model on a
+photo gave $1.40\times10^{12}$ vision multiply-accumulates (MACs) and 877 prefill tokens.
+
+\textbf{Systolic arrays.} Nearly all of this work is matrix multiplication. Our accelerator is a
+$P\times P$ output-stationary systolic array~\cite{kung1982systolic}, the structure behind the
+TPU~\cite{jouppi2017tpu}. Each processing element (PE) multiplies two $B$-bit operands every cycle,
+adds the product to its accumulator, and passes the operands right and down. With the inputs skewed
+by one cycle per row and column, a $P\times P$ output tile with inner dimension $K$ finishes in
+$K+2P-2$ cycles, and the array does $P^2$ MACs per cycle.
+
+\textbf{Roofline.} Each phase takes as long as its slower limit~\cite{williams2009roofline}:
+\begin{equation}
+  \label{eq:roofline}
+  t_{\text{phase}} = \max\!\left(\frac{\text{MACs}}{P^2\, f\, u},\; \frac{\text{bytes}}{BW}\right),
+\end{equation}
+with clock $f$, PE utilization $u$ (0.8) and memory bandwidth $BW$. Weights take $B/8$ bytes each.
+The time to first word is $t_{\text{vision}}+t_{\text{prefill}}+t_{\text{decode}}$ and the writing
+speed is $1/t_{\text{decode}}$. Vision and prefill do hundreds of MACs per weight byte and are
+compute-bound; decode does about one and is memory-bound.
+
+\textbf{Weight quantization.} We round each weight to a signed $B$-bit integer with one scale per
+output channel (or per group of 128 weights)~\cite{jacob2018quantization}:
+$w_q = \operatorname{round}(w/s)$ with $s = \max|w|/(2^{B-1}-1)$. Eight-bit weight quantization is
+usually close to lossless for transformers~\cite{dettmers2022llmint8}, while 4-bit needs finer scales
+or smarter rounding~\cite{frantar2023gptq}.
+
+\subsection{Related Visual Analytics and Interactive AI Systems}
+\label{sec:related_systems}
+
+\textbf{Explorable explanations for machine learning.} Victor~\cite{victor2011explorable} argued that
+readers learn by manipulating a model rather than reading about it. TensorFlow
+Playground~\cite{smilkov2017playground} and GAN Lab~\cite{kahng2019ganlab} let users train small
+networks in the browser; CNN Explainer~\cite{wang2021cnnexplainer} and Transformer
+Explainer~\cite{cho2024transformerexplainer} connect a model overview to its low-level operations
+through smooth transitions between abstraction levels. Hohman et al.~\cite{hohman2019survey} survey
+this space. All of these explain what a model \emph{computes}; none shows what it costs to run it on
+hardware. EdgeVLM Lab borrows their overview-to-detail structure but applies it to the
+\emph{execution} of a model: the same VLM, seen through the accelerator that runs it.
+
+\textbf{Accelerator design-space exploration.} SCALE-Sim~\cite{samajdar2018scalesim},
+Timeloop~\cite{parashar2019timeloop} and Eyeriss~\cite{chen2017eyeriss} let architects evaluate
+dataflows and array shapes in detail. They are command-line tools for experts, report cycles and
+energy rather than a user's wait, and do not connect to model accuracy. EdgeVLM Lab trades their
+fidelity for immediacy and pedagogy: a closed-form model fast enough for every slider move, anchored
+to real Vivado results, with accuracy shown next to speed and a path from the explorable to
+synthesizable Verilog.
+
+
+\section{Design Challenges and Goals}
+\label{sec:design_goals}
+
+Our target users are ECE and CS students who know deep-learning basics and some digital design, and
+embedded engineers deciding whether a VLM fits their hardware. From our own exploration and the
+mid-project feedback, we identified four challenges and design goals.
+
+\begin{itemize}
+  \item \textbf{C1 / G1 --- Two phases, two bottlenecks.} Learners expect one ``speed'', but a VLM's
+  first word and its writing speed are limited by different resources. \textbf{G1:} show the answer
+  split into phases at every level, from the pipeline strip to the per-phase roofline table, and make
+  the two levers (array size, bits) map to the two axes of the main chart.
+  \item \textbf{C2 / G2 --- Real-time what-if exploration grounded in real hardware.} Hardware
+  answers usually take minutes of simulation or synthesis, which breaks exploration, while toy
+  numbers would teach the wrong lessons. \textbf{G2:} every control updates every view within about
+  100~ms, using numbers precomputed from Vivado, RTL verification and model profiling.
+  \item \textbf{C3 / G3 --- Cognitive load and numeric overload.} Our mid-project version was too
+  text- and number-heavy. \textbf{G3:} lead with one plain-language sentence, use icons, human time
+  units and one chart at a time with a takeaway line, and disclose detail progressively through
+  four levels mapped to Bloom's taxonomy (Remember/Understand $\rightarrow$ Apply/Analyze
+  $\rightarrow$ Evaluate/Create $\rightarrow$ code).
+  \item \textbf{C4 / G4 --- Speed without correctness misleads.} A faster design that answers wrongly
+  is not better, and estimates beyond measured data can be wrong. \textbf{G4:} show accuracy next to
+  speed, mark estimated numbers, warn when a design is extrapolated, and show how well the estimates
+  match Vivado.
+\end{itemize}
+
+
+\section{System Overview and Visual Design}
+\label{sec:system}
+
+All views share one design state: array size $P$, bits $B$, bandwidth, and optional clock,
+utilization and answer length. \Cref{tab:system_summary} maps each view to its encoding, interaction,
+Bloom level and goals.
+
+\begin{table}[tb]
+  \caption{Views of EdgeVLM Lab, their visual encodings and interactions, Bloom levels, and design goals.}
+  \label{tab:system_summary}
+  \scriptsize
+  \centering
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{View} & \textbf{Visual encoding} & \textbf{Key interaction} & \textbf{Goals} \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Beginner (Remember, Understand)}} \\
+    Pipeline strip       & Icons, phase tags, times    & Step-by-step lessons      & G1, G3 \\
+    Systolic animation   & PE grid, flowing operands   & Play, step, click a PE    & G1 \\
+    Quick checks         & Multiple choice             & Instant feedback          & G3 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Intermediate (Apply, Analyze)}} \\
+    Answer + result cards & Sentence, big numbers, deltas & Linked to all controls  & G1--G4 \\
+    Tradeoff chart       & Log-log scatter, shape = bits & Click point to select   & G1, G2 \\
+    Five more chart tabs & Bars, curve, lamps         & Tabs, tooltips, tables    & G1, G4 \\
+    Tasks + why question & Bloom-tagged checklist      & Auto-check on state       & G3 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Advanced (Evaluate, Create)}} \\
+    Builder + verdict    & Rank tiles, accuracy tile   & Any $P\le32$, clock       & G2, G4 \\
+    Verilog + estimates  & Code, error table           & Download, copy commands   & G2, G4 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Code (under the hood)}} \\
+    Roofline math, sources & Live equation table       & Tabs: math, RTL, model, JSON & G1, G2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Visual Encodings and Coordinated Views}
+\label{sec:visual_design}
+
+\textbf{Beginner: the mechanics.} Five short steps introduce the pipeline (with each phase tagged
+\textsc{math-limited} or \textsc{memory-limited} and its time on the starting design), a 3$\times$3
+matrix multiply worked by hand, and an animated systolic array (\cref{fig:views}a). Operands from
+$A$ (blue) flow right and from $B$ (orange) flow down; a PE turns amber in the cycle it
+multiplies, shows the product it adds, and turns green when its output is final. The animation
+replays frames recorded from our cycle-accurate model of the Verilog, not a hand-made cartoon, so
+what the learner sees is what the hardware does (G1).
+
+\textbf{Intermediate: the trade-offs.} The page leads with one sentence that answers the user's real
+question, ``a question about an image takes 48~s to answer'', followed by the first word, writing
+speed and accuracy (\cref{fig:teaser}C, G3). Four result cards (\cref{fig:teaser}D) give the
+numbers, each compared with the starting design; improvements are green and regressions amber. The
+central view is the tradeoff chart (\cref{fig:teaser}E): first-word time on a logarithmic $x$ axis
+(left is sooner) and writing speed on a logarithmic $y$ axis (up is faster). We chose these two axes
+because they are the two phases: bit width moves a design vertically and array size moves it
+horizontally, so the nine designs fall into rows and columns and the main lesson becomes geometric
+(G1). Bit width is encoded redundantly by color and marker shape (circle, square, triangle), so the
+chart reads without color; labels show the array size. We considered a radar chart and parallel
+coordinates for the four metrics but rejected both: they hide the two-phase structure that the
+scatter makes obvious. Five more tabs show one chart at a time, each with a takeaway sentence and a
+table view: accuracy versus bits (\cref{fig:accuracy}), the per-phase time split, writing speed
+versus bandwidth, FPGA resource bars against the chip's limits, and compute/memory bottleneck lamps.
+
+\textbf{Accuracy.} The accuracy view (\cref{fig:accuracy}) shows one bar per precision next to that
+precision's writing speed, the number of answers identical to full precision, and real questions
+where fewer bits changed the answer, with right and wrong replies marked. We added the
+identical-answer counts after noticing that equal scores at 16, 8 and full precision looked
+suspicious: the counts show that answers do change, but as many turn right as wrong (G4).
+
+\begin{figure*}[tbp]
+  \centering
+  \begin{subfigure}[b]{0.37\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Systolic array animation at cycle 4 of 7.}]{fig_systolic}
+    \caption{Beginner: systolic dataflow, cycle 4 of 7, with one PE's sum.}
+    \label{fig:views_a}
+  \end{subfigure}%
+  \hfill%
+  \begin{subfigure}[b]{0.6\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Roofline math table with live values.}]{code_roofline}
+    \caption{Code: the roofline equation filled in for the current design, phase by phase.}
+    \label{fig:views_b}
+  \end{subfigure}%
+  \caption{The lowest levels of abstraction. (a) Operands from $A$ flow right and from $B$ flow
+  down; amber PEs multiply in this cycle, green ones are final, and the panel lists the
+  multiply-adds that build the selected PE's output. (b) Every result card's number, derived in the
+  browser from \cref{eq:roofline} and checked against the API ($\surd$); the larger of compute and
+  memory time is highlighted.}
+  \label{fig:views}
+\end{figure*}
+
+\textbf{Advanced: evaluate and create.} The builder accepts any array from 2$\times$2 to
+32$\times$32 at any of the three precisions. A verdict card (\cref{fig:case2}) ranks the custom
+design against the nine synthesized ones on first word, writing speed and energy, adds an accuracy
+tile, and lists rule-based explanations: whether it fits the chip, why the clock is what it is, which
+phase dominates, whether another design beats it on all three metrics (Pareto dominance), and
+warnings for low accuracy or extrapolated hardware. The page also generates a top-level Verilog
+module for the design with the exact simulation and synthesis commands, and shows how well the
+estimates matched Vivado.
+
+\textbf{Code: under the hood.} The developer view (\cref{fig:views}b) fills in \cref{eq:roofline}
+for the current design, phase by phase, and shows the real Verilog, the Python hardware model and
+the raw API JSON, so an advanced learner can check every number on the page.
+
+\subsection{Interactive Workflows and User Controls}
+\label{sec:interactions}
+
+\textbf{Direct manipulation, linked views.} Segmented buttons set array size and bits; a slider
+sets bandwidth. Every control updates the sentence, cards, charts, tasks and code view together
+(G2). Clicking a point in the tradeoff chart selects that design, so the chart is both an overview
+and a control.
+
+\textbf{Learning by doing.} Tasks are tagged with their Bloom level (\cref{fig:teaser}F) and tick
+themselves when the current design meets them, for example ``get the first word in under one
+minute'' (Apply) or ``find a setting where decode becomes math-limited'' (Analyze). An explain-why
+question follows, with feedback for every answer. On Advanced, three challenges ask learners to
+evaluate and create, for example ``keep 16-bit weights and beat the fastest synthesized first
+word''. Challenges count only designs up to 24$\times$24, where the hardware estimates are
+trustworthy (G4).
+
+\textbf{Progressive disclosure.} Info tips explain every term in place; advanced settings (clock,
+utilization, answer length) are folded away; tables sit behind a button on every chart; progress
+persists for the browser session so learners can move between levels freely (G3).
+
+\textbf{Ask the model.} On Intermediate, a learner can upload an image and ask SmolVLM a question.
+The answer appears with its measured time on the server CPU next to the modeled FPGA time for the
+selected design, connecting the abstract numbers to a real reply.
+
+\subsection{System Architecture and Implementation}
+\label{sec:implementation}
+
+\Cref{fig:architecture} shows the architecture. Slow steps run offline and are stored as JSON; the
+live path is a closed-form model, which is what keeps every interaction fast (G2).
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=\columnwidth, alt={System architecture diagram.}]{architecture}
+  \caption{Architecture. Top: the live path, run on every control change. Bottom: the offline path,
+  whose JSON results the backend loads. Colors mark hardware, model and website components.}
+  \label{fig:architecture}
+\end{figure}
+
+\textbf{Hardware.} One parameterized Verilog file produces every design. Each PE has a signed
+$B$-bit multiplier and a $(2B+12)$-bit accumulator, which cannot overflow for $K\le8191$
+(SmolVLM's largest inner dimension is 3072); a worst-case test caught an earlier, narrower
+accumulator that failed at $K=600$. A cycle-accurate Python model matches NumPy, and a self-checking
+testbench passes for all nine configurations. Vivado synthesized the nine designs
+($P\in\{4,8,16\}$, $B\in\{16,8,4\}$) for a Zynq-7020 (53,200 LUTs, 220 DSPs) (\cref{tab:designs}).
+At 16 bits each PE maps into one DSP slice and reaches about 296~MHz; 8- and 4-bit multipliers are
+built from LUTs at 130 and 162~MHz; 16$\times$16 at 16 bits needs 256 multipliers, so 36 spill into
+LUTs and the clock falls to 95~MHz.
+
+\begin{table}[tb]
+  \caption{The nine synthesized designs (Vivado, post-synthesis) and their predicted first-word
+  time and writing speed at their own $f_{\max}$ and 1~GB/s.}
+  \label{tab:designs}
+  \scriptsize
+  \centering
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lcrrrrrr@{}}
+    \toprule
+    Array & Bits & LUTs & DSPs & $f_{\max}$ (MHz) & Power (W) & First word (s) & Words/s \\
+    \midrule
+    4$\times$4   & 16 & 25     & 16  & 295.9 & 0.121 & 399.9 & 3.7 \\
+    8$\times$8   & 16 & 123    & 64  & 295.9 & 0.179 & 100.2 & 3.7 \\
+    16$\times$16 & 16 & 12,158 & 220 & 94.9  & 0.517 & 78.2  & 3.7 \\
+    4$\times$4   & 8  & 1,433  & 0   & 130.2 & 0.137 & 908.4 & 7.4 \\
+    8$\times$8   & 8  & 5,754  & 0   & 130.2 & 0.213 & 227.2 & 7.4 \\
+    16$\times$16 & 8  & 22,842 & 0   & 130.2 & 0.522 & 56.9  & 7.4 \\
+    4$\times$4   & 4  & 610    & 0   & 162.2 & 0.117 & 729.1 & 14.9 \\
+    8$\times$8   & 4  & 2,427  & 0   & 162.2 & 0.149 & 182.3 & 14.9 \\
+    16$\times$16 & 4  & 9,836  & 0   & 161.5 & 0.274 & 45.8  & 14.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Estimates for unsynthesized designs.} For a custom $P$, LUTs, flip-flops and power are fitted
+linearly in the number of PEs for each bit width, DSP use follows the 16-bit spill rule, and the
+clock is the measured per-precision clock (it does not depend on $P$, because a systolic array's
+critical path stays inside one PE). Predicting each synthesized 8- and 4-bit design from the other
+two lands within 5.8\% of Vivado (leave-one-out). We then synthesized three sizes the estimator had
+never seen, 12$\times$12 at each precision: LUTs, flip-flops, clock and power were within 2\% at 8
+and 4 bits; at 16 bits the clock and DSP count matched exactly and LUTs were off by 10\%, which is
+32 LUTs because the multipliers sit in DSP blocks. Arrays larger than 16$\times$16 are labeled as
+extrapolated.
+
+\textbf{Accuracy evaluation.} We quantized every linear-layer weight of SmolVLM-256M with
+symmetric round-to-nearest, one scale per output channel (matching what the array stores) or per
+group of 128, kept activations at full precision, and asked the first 100 VQAv2~\cite{goyal2017vqav2}
+validation questions at each setting. Replies are scored with VQA-style normalization (case,
+punctuation, articles, number words); all replies are saved, so the scoring can be re-run without the
+model.
+
+\textbf{Web stack.} The frontend is a React 18 single-page app built with Vite; all charts are
+hand-drawn SVG with no chart library, and icons are inline SVG. The FastAPI backend calls the
+performance model directly and returns results in about 1.1~ms per slider move (median over 50
+requests; the model itself takes 8~$\mu$s for all nine designs). SmolVLM-256M runs in PyTorch on the
+server CPU and answers a typical question in about 9~s on a laptop. The repository has 47 backend,
+37 frontend and 13 model and evaluation tests. The site is deployed as a Docker container on a
+Hugging Face Space that builds the page and serves it together with the API.
+
+
+\section{Evaluation and Usage Scenarios}
+\label{sec:evaluation}
+
+\subsection{Case Studies / Usage Scenarios}
+\label{sec:case_studies}
+
+\textbf{Scenario 1: a student meets the two phases.} Maya, a junior ECE student who has taken a deep
+learning course, opens the Beginner level, steps through the pipeline and the systolic animation, and
+answers the quick checks. She moves to Intermediate with the starting design (4$\times$4, 16-bit,
+1~GB/s): a question takes 6~min~48~s, with the first word after 400~s and 3.7~words/s
+(\cref{fig:case1}a). The time split shows the vision encoder is 92\% of the wait. Expecting
+``smaller numbers are faster,'' she switches to 8-bit (\cref{fig:case1}b). Writing speed doubles to
+7.4~words/s, but the first word now takes 908~s, 2.3$\times$ \emph{slower}, and the card turns amber.
+The explain-why question offers four reasons; she picks ``Vivado builds 8-bit multipliers from LUTs
+instead of DSP blocks, so the clock drops from 296 to 130~MHz,'' and the feedback confirms that the
+first word is math-limited, so clock speed matters more than bytes. She then clicks the 16$\times$16
+4-bit point in the tradeoff chart: the first word drops to 46~s and writing rises to 14.9~words/s,
+but the answer sentence warns that 4-bit weights answer only 20\% of the test questions right. In the
+accuracy tab she sees that 8-bit weights gave the same answer as full precision on 93 of 100
+questions, concludes that 8 bits are the sweet spot for this chip, and switches to 8 bits, which
+completes the task ``pick the fastest-writing bit width within 5 points of full precision''. Each of these insights
+combines a synthesis fact, the roofline and an accuracy measurement that she would otherwise find in
+three different tools.
+
+\begin{figure}[tb]
+  \centering
+  \begin{subfigure}[b]{\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Result cards at 4x4 16-bit.}]{case1_16}
+    \caption{4$\times$4, 16-bit: the starting design.}
+  \end{subfigure}\\[3pt]
+  \begin{subfigure}[b]{\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Result cards at 4x4 8-bit.}]{case1_8}
+    \caption{4$\times$4, 8-bit: faster writing, slower first word (amber).}
+  \end{subfigure}\\[3pt]
+  \begin{subfigure}[b]{0.62\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Explain-why question answered.}]{fig_why}
+    \caption{The explain-why question, answered.}
+  \end{subfigure}
+  \caption{Scenario 1. Halving the bits doubles the writing speed but makes the first word 2.3$\times$
+  slower, because 8-bit multipliers leave the DSP blocks and the clock drops.}
+  \label{fig:case1}
+\end{figure}
+
+\textbf{Scenario 2: an engineer sizes an accelerator.} Sam, an embedded engineer, wants SmolVLM on a
+Zynq-7020 with the first word in under 40~s, at least 7~words/s, and accuracy within 5 points of full
+precision. On the Advanced level he first drags the array to 32$\times$32 at 4 bits. The verdict
+ranks it first of ten on first word (11.5~s), writing speed and energy, but the accuracy tile is amber
+(20\%, 30 points below full precision) and a warning notes that $P$ is beyond anything synthesized,
+so the clock and power are extrapolated (\cref{fig:case2}a). He switches to 8 bits and shrinks the
+array until it fits comfortably: 22$\times$22 uses 81\% of the LUTs, gives the first word in 30.2~s
+at 7.4~words/s, keeps 50\% accuracy, and no synthesized design beats it on all three metrics
+(\cref{fig:case2}b). Exploring further, he finds that 12$\times$12 at 16 bits puts all 144 multipliers
+in DSP blocks at 296~MHz and gives the first word in 44.7~s, sooner than any of the nine synthesized
+designs while using 1\% of the LUTs, but at only 3.7~words/s (\cref{fig:case2}c). He downloads its
+Verilog and runs the synthesis command shown on the page; Vivado reports 144 DSPs at 295.9~MHz and
+power within 3\% of the estimate. The tool turns his question into an explicit choice: a balanced
+22$\times$22 8-bit design, or a small, Vivado-verified 12$\times$12 16-bit design that starts fast but
+writes slowly.
+
+\begin{figure*}[tbp]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Verdict for 32x32 4-bit.}]{case2_32x4_verdict}
+    \caption{32$\times$32, 4-bit: first on every rank, but 20\% accuracy and extrapolated.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Verdict for 22x22 8-bit.}]{case2_22x8_verdict}
+    \caption{22$\times$22, 8-bit: on the Pareto front with full accuracy.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}
+    \centering
+    \includegraphics[width=\textwidth, alt={Verdict for 12x12 16-bit.}]{case2_12x16_verdict}
+    \caption{12$\times$12, 16-bit: every multiplier in a DSP block at 296~MHz.}
+  \end{subfigure}
+  \caption{Scenario 2. The verdict card ranks a custom design against the nine synthesized ones and
+  shows accuracy and warnings next to the ranks, so ``first on every metric'' (a) is not mistaken for
+  ``best''.}
+  \label{fig:case2}
+\end{figure*}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.92\columnwidth, alt={Accuracy versus bits view.}]{accuracy}
+  \caption{Accuracy versus bits on 100 VQAv2 questions. 16- and 8-bit weights match full precision
+  (50\%) and keep 97 and 93 identical answers; per-channel 4-bit falls to 20\%; groups of 128 recover
+  it to 43\%. Chips show real replies, struck through when wrong.}
+  \label{fig:accuracy}
+\end{figure}
+
+\subsection{Validating What the Tool Shows}
+\label{sec:validation}
+
+Because learners will trust the numbers, we checked them at every layer. The RTL matches the
+cycle-accurate model and the testbench for all nine designs; the backend tests recompute every API
+number from the performance model; the estimator was validated on unseen sizes (\cref{sec:implementation}).
+For accuracy, 100 questions give wide 95\% Wilson intervals~\cite{wilson1927} (50\%: 40--60\%;
+20\%: 13--29\%; 43\%: 34--53\%), so the site compares precisions with each other rather than
+claiming absolute accuracy. The per-channel 4-bit drop is far outside this noise: it lost 34 correct
+answers and gained 4, often replying with malformed text, whereas 16- and 8-bit each lost one and
+gained one.
+
+\subsection{Informal Pilot Feedback}
+\label{sec:pilot}
+
+% TODO: if classmates/friends try the site, replace or extend this paragraph with their feedback.
+Before inviting peers, we ran the eight tasks of our study sheet ourselves as first-time users in a
+desktop and a phone-width browser (an informal developer pilot, not participant data). All eight were
+completable in 2--9 actions. The pilot led to six fixes: the animation no longer starts with a PE
+selected (which gave away a task); the bandwidth slider gained an accessible name; progress now
+persists across levels; each level ends with a link to the next; challenges ignore arrays above
+24$\times$24, which had let users ``win'' with unrealistic designs; and chart tabs were shortened to
+fit on one line. The mid-project feedback drove the larger redesign: the four Bloom levels, the
+one-sentence answer, icons and info tips, the animated dataflow, and the developer view of the code
+all respond to comments that the first version was text- and number-heavy and did not teach the
+concepts behind the numbers.
+
+
+\section{Discussion, Limitations, and Future Work}
+\label{sec:discussion}
+
+\textbf{Scalability and technical limits.} The performance model is first-order: it counts weight
+traffic and linear-layer MACs (parameters $\times$ tokens), so it ignores attention-score matrix
+multiplies, activation and KV-cache traffic, tiling overheads and DRAM efficiency, and assumes a fixed
+80\% PE utilization. Hardware numbers are post-synthesis, not post-place-and-route, and power is a
+vectorless estimate. Designs above 16$\times$16 are extrapolated, and a real large array would likely
+lose clock speed in routing. Accuracy uses 100 questions and quantizes weights only.
+
+\textbf{Visual and usability trade-offs.} Plain-language sentences, rounded times and log-scaled
+charts make the lessons readable but hide precision; the Code level restores the exact numbers for
+those who want them. Rankings cover first word, writing speed and energy only; accuracy is shown but
+deliberately not folded into a single score, because how much accuracy a user can trade is a
+judgment the tool should not make for them.
+
+\textbf{Trust.} A polished interface can make estimates look like measurements. We mark estimated
+hardware with a tag, warn about extrapolation and low accuracy, show the validation errors on the
+page, and keep the raw data one click away, but users may still over-trust a single number such as
+``30~s''. The accuracy results come from 100 English questions about COCO photos; they say nothing
+about other languages, image domains or groups of people, and a 256M-parameter model inherits the
+biases of its training data, so ``50\% right'' is a comparison between precisions, not a general
+quality score.
+
+\textbf{Future work.} With more time we would pack two 8-bit multiplies into each DSP to remove the
+8-bit clock penalty, run place-and-route and on-board measurements, add attention and KV-cache
+traffic to the model, cache vision embeddings so follow-up questions skip the encoder, run SmolVLM
+in the browser, and run a pre/post learning study with a larger group of students.
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+EdgeVLM Lab turns a question that normally needs a profiler, an RTL simulator, a synthesis tool and
+a spreadsheet, namely how an accelerator's design shapes a vision-language model's response time,
+into an explorable that answers in milliseconds. Grounded in a verified Verilog systolic array,
+Vivado results, a measured workload and an accuracy evaluation, and organized from animated
+mechanics to a design builder, it lets learners discover that array size buys a sooner first word,
+fewer bits buy faster writing, FPGA multiplier mapping can reverse intuition, and 8-bit weights are
+the sweet spot between speed and correctness on this chip.
+
+
+%% Course-specific accountability section
+\section*{Team Contributions}
+\label{sec:contributions}
+
+% TODO: all three of us should read and agree with this section before submitting.
+\begin{itemize}
+  \item \textbf{Lucius Casertano:} Verilog systolic array, verification and Vivado synthesis;
+  performance model and resource estimator with its validation; the final website (Bloom levels,
+  charts, animation, Advanced builder, Code view); the accuracy evaluation; deployment; demo video
+  walkthrough; and most of this report.
+  \item \textbf{Eryc Rodriguez:} SmolVLM-256M integration (\texttt{vlm.py}, smoke test) and the
+  measured workload profile used by every number; the architecture, insight and limitations part of
+  the video; \cref{sec:discussion} review.
+  \item \textbf{Anh Tran:} the first FastAPI backend and React page, the Ask-the-model panel, and
+  backend tests that check API numbers against the performance model; the problem and design-goals
+  part of the video; \cref{sec:design_goals} review.
+\end{itemize}
+
+
+\section*{Supplemental Materials}
+\label{sec:supplemental_materials}
+
+(1) Live website: \url{\liveurl}. (2) Source code, README and reproduction instructions:
+\url{\repourl}. (3) Five-minute demo video: \url{\videourl}.
+
+
+\section*{Figure Credits and Copyrights}
+\label{sec:figure_credits}
+
+All figures, screenshots and icons were created by the authors. The example photo questions and
+answers in \cref{fig:accuracy} come from the VQAv2 validation set~\cite{goyal2017vqav2} via the
+\texttt{merve/vqav2-small} subset on Hugging Face.
+
+
+\acknowledgments{%
+  We thank Dr.\ Jyotikrishna Dass and Lydia for their feedback on the mid-project version. We use
+  SmolVLM-256M-Instruct (Hugging Face), the VQAv2 dataset, PyTorch, Hugging Face Transformers,
+  FastAPI, React, Vite, and AMD Vivado.%
+}
+
+
+%% Bibliography
+\bibliographystyle{abbrv-doi-hyperref}
+
+\bibliography{references}
+
+
+%% Optional Appendix (use \documentclass[journal,hideappendix]{vgtc} to hide)
+\appendix
+\crefalias{section}{appendix}
+
+\section{Reproducing the Results}
+\label{appendix:extra}
+
+All commands run from the repository root (see the README for setup).
+RTL tests: \texttt{python hw/scripts/run\_tb.py}.
+Vivado sweep: \texttt{python hw/scripts/run\_sweep.py}.
+Estimate check on unseen sizes: \texttt{python hw/scripts/check\_estimate.py}.
+Accuracy at 16/8/4 bits (about 1~hour on a laptop CPU): \texttt{python eryc\_model/eval\_accuracy.py};
+re-scoring saved replies: \texttt{--rescore}.
+Website: \texttt{uvicorn server:app --app-dir anh\_web/backend} and \texttt{npm run dev} in
+\texttt{anh\_web/frontend}.
+
+\end{document}
