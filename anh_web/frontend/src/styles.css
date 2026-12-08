@@ -290,39 +290,6 @@ button {
   border: 1px solid rgba(245, 184, 61, 0.35);
 }
 
-.placeholder-card {
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
-}
-
-.placeholder-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-  color: var(--muted);
-  text-align: center;
-  padding: 16px;
-}
-
-.placeholder-body p {
-  margin: 0;
-  max-width: 340px;
-}
-
-.placeholder-tag {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  font-weight: 600;
-  color: var(--muted);
-  opacity: 0.7;
-}
-
 /* ---------- operator panel (sidebar) ---------- */
 
 .operator-panel {
@@ -622,6 +589,14 @@ button {
   margin-top: 10px;
   font-size: 12px;
   color: var(--ok);
+}
+
+.kpi-compare-worse {
+  color: var(--warn);
+}
+
+.kpi-compare-same {
+  color: var(--muted);
 }
 
 .kpi-note {
@@ -3049,6 +3024,11 @@ pre.code-block:not(.json-response):not(.wrap) {
 
 .hero-quality .icon {
   color: var(--ok);
+}
+
+.hero-quality-warn .icon,
+.hero-quality-warn strong {
+  color: var(--warn);
 }
 
 .acc-bars {

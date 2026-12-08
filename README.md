@@ -1,231 +1,174 @@
 # EdgeVLM Lab
 
-ECE 425/525 (Fall 2026) team project, P10.
+**How accelerator design choices shape a vision-language model's speed on an edge FPGA.**
+An interactive learning site for ECE 425/525 (University of Arizona, Fall 2026), team P10.
 
-**What it is:** an interactive tool that shows what happens when a small vision-language model
-(SmolVLM-256M) runs on a small FPGA chip. Users ask the model about an image, then change hardware
-choices (how many multipliers, how many bits per number, memory bandwidth) and see how speed,
-accuracy, chip size and power change.
+**Live site:** https://USERNAME-edgevlm-lab.hf.space &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
 
-**The main lesson:** more multipliers make the model start answering sooner, but they don't make it
-talk faster. Fewer bits do.
-- Before the first word (*prefill*), the model does a huge amount of math, so a bigger multiplier array helps.
-- After that (*decode*), each new word re-reads all the model's weights from memory, so fewer bits per weight helps.
-- Twist from synthesis: on this FPGA, 16-bit multipliers use DSP blocks (~296 MHz) while 8/4-bit ones are built
-  from LUTs (130–162 MHz), so fewer bits doesn't automatically mean a faster first word.
+**Team:** Lucius Casertano, Eryc Rodriguez, Anh Tran
 
-## Who owns what
+![EdgeVLM Lab, Intermediate level: (A) level tabs, (B) design controls, (C) the answer in one sentence, (D) result cards, (E) linked charts, (F) self-checking tasks](docs/screenshot.png)
 
-| Folder | Owner | What it holds | Status |
-| --- | --- | --- | --- |
-| `hw/` | Lucius Casertano | Verilog matrix-multiply engine, testbench, Python model of it, Vivado scripts | Working: all 9 designs pass simulation (including worst-case overflow test); Vivado sweep → `results.json` |
-| `perf/` | Lucius Casertano | Performance model (TTFT, tokens/s, energy), tradeoff chart, latency + report-table scripts | Working; uses each design's real Fmax and power from `results.json`; workload numbers are a placeholder until Eryc's profile lands |
-| `eryc_model/` | Eryc Rodriguez (Lucius: accuracy evaluation) | Running and profiling SmolVLM, accuracy at 16/8/4 bits | Profiling done (`profile_summary.json`); accuracy: `eval_accuracy.py` → `accuracy.json`, see `eryc_model/README.md` |
-| `anh_web/` | Anh Tran (Lucius: charts, icons, developer view) | The interactive website (FastAPI backend + React frontend) | Controls, KPI cards, 4 charts, resources, bottleneck lamps, developer view and Ask panel working. See [Website](#website-anh_web) |
-| `docs/` | Everyone | Figures, architecture diagram, report sections, video slides, user study | `architecture.png`, `dataflow.png`, `tradeoff.png`, `report/`, `video/`, `evaluation/` |
+## What it is
 
-**Real vs. placeholder right now:** hardware numbers (simulation, synthesis) are real, the workload
-is measured from SmolVLM (`eryc_model/profile_summary.json`), and SmolVLM answers questions about an
-uploaded image on the page. Accuracy at 16 / 8 / 4 bits appears on the page once
-`eryc_model/eval_accuracy.py` has been run (it writes `eryc_model/accuracy.json`).
+Small vision-language models such as SmolVLM-256M can almost run on a \$100 FPGA board. EdgeVLM Lab
+lets you change the accelerator that would run it, the size of its multiplier grid, the bits per
+weight and the memory bandwidth, and immediately see how long a user waits for the first word, how
+fast the answer is written, the energy per answer, the FPGA resources, and how often the model still
+answers correctly.
 
-## How the pieces connect
+**The main lesson:** a bigger multiplier array makes the model start answering sooner, but it does
+not make it write faster. Fewer bits do.
+- Before the first word, the vision encoder and the prompt *prefill* do a huge amount of math, so more multipliers help.
+- After that, *decode* re-reads every language-model weight for each new word, so fewer bits per weight help.
+- Twist from synthesis: on this FPGA, 16-bit multipliers use DSP blocks (about 296 MHz) while 8- and 4-bit ones
+  are built from LUTs (130–162 MHz), so fewer bits do not automatically give a faster first word.
+- Accuracy: 8-bit weights answer as well as full precision (50% on our 100 test questions); plain 4-bit drops to 20%.
 
-```
-eryc_model/profile_summary.json ─┐
-                                 ├─> perf/perf_model.py ─> TTFT, tokens/s ─┐
-hw/ ── Vivado sweep ─> results.json ┘                                      ├─> anh_web/ (sliders + charts)
-                                    └──────────────────────────────────────┘
-```
+**Four levels, mapped to Bloom's taxonomy:**
 
-- **Eryc → Lucius:** `eryc_model/profile_summary.json` (how much work the model does) replaces the placeholder `perf/example_profile.json`.
-- **Lucius → Anh:** `results.json` (chip size, clock speed, power for each of the 9 designs) and `perf/perf_model.py`.
+| Level | Bloom | What you do |
+| --- | --- | --- |
+| Beginner | Remember, Understand | Five short lessons: the model's steps, a matrix multiply by hand, an animated systolic array (recorded from our hardware model), math- vs memory-limited; a quick check after each |
+| Intermediate | Apply, Analyze | Change array size, bits and bandwidth; read the answer in one sentence and four result cards; explore six linked charts; finish tasks that tick themselves; ask SmolVLM about your own image |
+| Advanced | Evaluate, Create | Build any P×P array (P = 2–32); see its rank against the 9 synthesized designs, its accuracy and warnings; download its Verilog with the simulation and synthesis commands; see how well the estimates match Vivado |
+| Code | Under the hood | The roofline equation filled in for your design, the Verilog and Python sources, the raw API JSON |
 
-## Hardware (`hw/`)
+## Run it locally
 
-A P x P grid of multiply-add units (a *systolic array*) that multiplies matrices, written in Verilog.
-P (grid size) and B (bits per number) are parameters, giving 9 designs:
+**Needs:** Python 3.10+ and Node.js 18+ (with npm). The commands below are for Windows PowerShell;
+on macOS/Linux use `anh_web/.venv/bin/python` instead of `.\anh_web\.venv\Scripts\python`.
 
-| | 4 x 4 | 8 x 8 | 16 x 16 |
-| --- | --- | --- | --- |
-| 16-bit | design 1 | design 2 | design 3 (exceeds the chip's 220 DSPs) |
-| 8-bit | design 4 | design 5 | design 6 |
-| 4-bit | design 7 | design 8 | design 9 |
-
-```
-hw/rtl/       mac_pe.v (one multiply-add unit), systolic_array.v (the grid)
-hw/tb/        tb_systolic_array.v: feeds random matrices, checks every answer
-hw/model/     systolic_model.py: cycle-by-cycle Python copy of the hardware
-              plot_dataflow.py: draws the data moving through the grid
-hw/scripts/   run_tb.py (simulate all 9), run_sweep.py + synth_one.tcl (Vivado), clk.xdc
-perf/         perf_model.py (TTFT, tokens/s, energy), plot_perf.py (tradeoff chart),
-              measure_latency.py (response times), report_table.py (LaTeX table from results.json)
-docs/         make_architecture.py (system diagram), report/ (report sections + references)
-```
-
-A P x P output tile takes **K + 2P - 2 clock cycles** for inner dimension K.
-The accumulators are 2B + 12 bits wide, so they never overflow for K up to 8191
-(SmolVLM's largest inner dimension is 3072).
-
-## Running it
-
-```bash
-pip install -r requirements.txt
-
-# Python model self-test
-python hw/model/systolic_model.py
-
-# Simulate the Verilog for all 9 designs (Vivado's simulator; open a terminal
-# where Vivado's settings64 script has been run). Or add: --sim iverilog
-python hw/scripts/run_tb.py
-
-# Synthesize all 9 designs in Vivado -> results.json (try one first: --sizes 4 --bits 8)
-python hw/scripts/run_sweep.py
-
-# Performance table and figures (use results.json automatically once it exists)
-python perf/perf_model.py
-python perf/plot_perf.py              # -> docs/tradeoff.png
-python hw/model/plot_dataflow.py      # -> docs/dataflow.png
-python docs/make_architecture.py      # -> docs/architecture.png
-python perf/report_table.py           # -> docs/table_designs.tex (for the report)
-
-# Accuracy at 16 / 8 / 4 bits on VQAv2 questions -> eryc_model/accuracy.json (~20-40 min on a CPU)
-python eryc_model/eval_accuracy.py --n 20   # quick try first
-python eryc_model/eval_accuracy.py
-
-# Check the Advanced level's hardware estimates on sizes never synthesized (Vivado terminal)
-python hw/scripts/check_estimate.py         # 12x12 at 16/8/4 bits -> hw/estimate_checks.json
-
-# Systolic-array animation frames for the Beginner level (already committed)
-python hw/model/export_frames.py            # -> hw/model/systolic_frames.json
-```
-
-**User study:** see `docs/evaluation/README.md` (session script, participant sheet, results
-template). After the sessions: `python docs/evaluation/analyze.py docs/evaluation/results.csv`.
-
-**Website backend** (Anh's; see [Website](#website-anh_web)):
-```bash
-cd anh_web
-python -m uvicorn server:app --app-dir backend --port 8000
-# then, in another terminal from the repo root: python perf/measure_latency.py
-```
-
-**Waveforms:** add `hw/rtl/*.v` and `hw/tb/tb_systolic_array.v` to a Vivado project and click
-*Run Behavioral Simulation*. Or with Icarus Verilog + GTKWave:
-```bash
-iverilog -g2012 -DDUMP -P tb_systolic_array.P=4 -P tb_systolic_array.K=8 -o sim.vvp hw/rtl/*.v hw/tb/tb_systolic_array.v
-vvp -n sim.vvp && gtkwave waves.vcd
-```
-
-## Website (`anh_web/`)
-
-A learning site in three levels mapped to Bloom's Taxonomy. Beginner explains the model and the
-systolic array step by step; Intermediate lets you pick the array size (P), bits per weight and
-memory bandwidth and see TTFT, tokens/s, answer time and whether each phase is compute- or
-memory-bound, with tasks to complete; Advanced (in progress) lets you build and rank your own design. The numbers are
-modelled FPGA estimates from `perf/perf_model.py`, not measured times.
-
-| Part | Status |
-| --- | --- |
-| **Levels** (tabs in the top bar, address `#/home`, `#/beginner`, ...): Home · Beginner (Remember, Understand) · Intermediate (Apply, Analyze) · Advanced (Evaluate, Create) · Code | Working (`src/levels.js`, `src/pages/`) |
-| Home: the question the tool answers, image→vision→prefill→decode strip, why edge, who it's for, what to know first, level cards | Working |
-| Beginner: 5 short steps with a quick-check question each, clickable 3×3 matrix multiply, **animated systolic array** (play / pause / step, click a PE to see its sum), compute- vs memory-bound | Working. The animation replays `hw/model/systolic_model.py` cycle by cycle (`hw/model/export_frames.py` → `hw/model/systolic_frames.json` → `/api/systolic_frames`) |
-| Intermediate: one plain-language answer, 4 headline numbers vs the 4×4/16-bit start, one chart at a time, 5 tasks that tick themselves off | Working |
-| Advanced: build any P×P design (P = 2–32) at 16/8/4 bits; hardware estimated from the 9 Vivado results (real numbers when the size was synthesized); ranked against the 9 designs with plain-language reasons; generated top-level Verilog + the `run_tb.py` / `synth_one.tcl` commands for it; leave-one-out check of the estimates (worst error 5.8%); 3 challenges | Working (`anh_web/backend/custom_design.py`, `verilog_gen.py`, `/api/custom_design`, `/api/custom_design/validation`) |
-| Hardware controls (P, bits, bandwidth, advanced settings) | Working |
-| KPI cards (TTFT, tokens/s, answer time, energy) | Working (clock, power and energy use real Vivado data from `results.json`) |
-| Bottleneck lamps, target chip info | Working |
-| Tradeoff chart (all 9 designs, TTFT vs tokens/s; click a point to select it) | Working |
-| Decode speed vs bandwidth (roofline knee: faded = compute-bound) | Working (`/api/bandwidth_curve`) |
-| Where the answer time goes (vision / prefill / decode, all 9 designs) | Working |
-| FPGA resources (LUT / DSP / FF / BRAM meters vs chip limits, Fmax, power) | Working |
-| Every chart: hover tooltips, info tip, one-line takeaway, **Table** button with the same numbers | Working |
-| Icons + short labels with (i) tooltips instead of long paragraphs | Working (inline SVG in `components/Icon.jsx`, no extra npm package) |
-| **Code page** (developer view): roofline math with live numbers checked against the API, Verilog and Python source, raw API JSON + curl | Working (`/api/source/<name>`, fixed list of files) |
-| How it works: architecture + dataflow figures from `docs/` | Working |
-| Accuracy at 16 / 8 / 4 bits | Waiting on `eryc_model/accuracy.json` |
-| Ask the model (image + question) | Working (`eryc_model/vlm.py`) |
-
-**Needs:** Python 3.9+, Node.js 18+ (with npm). Commands are for Windows PowerShell.
-
-**First-time setup** (from the repo root):
+**One-time setup** (from the repository root, about 5 minutes):
 ```powershell
 python -m venv anh_web\.venv
 .\anh_web\.venv\Scripts\python -m pip install -r requirements.txt
 cd anh_web\frontend
-npm install
+npm.cmd install
+cd ..\..
 ```
-The website's Python packages are in this root `requirements.txt`. `.venv/` and `node_modules/` are git-ignored.
 
-**Run it** (two PowerShell windows):
+**Start the site** (two terminals):
 ```powershell
-# Window 1: backend on port 8000 (API docs at http://127.0.0.1:8000/docs)
+# Terminal 1: backend on port 8000
 cd anh_web
-.\.venv\Scripts\python -m uvicorn server:app --app-dir backend --port 8000 --reload
+.\.venv\Scripts\python -m uvicorn server:app --app-dir backend --port 8000
 
-# Window 2: frontend on port 5173
+# Terminal 2: page on port 5173
 cd anh_web\frontend
-npm run dev
+npm.cmd run dev
 ```
-Then open http://localhost:5173. If the backend isn't running, the status bar lamp turns red and the
-page shows the command to start it.
+Open **http://localhost:5173**. The first question in "Ask the model" downloads SmolVLM-256M
+(about 0.5 GB) once. Everything else works without the model.
 
-**Tests:**
-```powershell
-# backend (pytest, 47 tests): every number is checked against perf_model.py
-cd anh_web
-$env:PYTHONDONTWRITEBYTECODE = "1"
-.\.venv\Scripts\python -m pytest tests -v
+If PowerShell refuses `npm`, use `npm.cmd` as above (or run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once).
 
-# frontend (Vitest, 36 tests): number formatting, "n/a" for missing values, 4×4 baselines, plain-language durations, chart scales/ticks, animation vs hardware-model frames, Advanced challenges, accuracy task, verdict ranks and accuracy tile, same-answer counts
-cd frontend
-npm test -- --run
+**Deployed version:** the live site is a free Hugging Face Docker Space that builds this repository
+from GitHub. Setup steps: [`deploy/huggingface/README.md`](deploy/huggingface/README.md).
 
-# accuracy tools and user-study analysis (from the repo root)
-.\anh_web\.venv\Scripts\python -m pytest eryc_model/tests docs/evaluation -v
+## Quick check that it works
+
+Defaults: each design's Vivado clock, the measured SmolVLM workload, 1 GB/s, 80% utilization, 32-word answers.
+1. Intermediate, 4×4, 16-bit: first word **400 s**, **3.7** words/s.
+2. Click 8-bit: words/s doubles to **7.4**, but the first word gets *slower* (**908 s**), shown in amber.
+3. Click 16×16 and 4-bit: first word **45.8 s**, **14.9** words/s, with a warning that 4-bit answers only 20% right.
+4. Drag bandwidth to 4 GB/s: words/s rises to about **59**; the first word barely moves.
+5. Advanced, 12×12 at 16-bit: first word **44.7 s**, sooner than any synthesized design (all 144 multipliers fit in DSP blocks).
+
+## How the numbers are made
+
 ```
-
-**Quick demo check** (defaults: each design's Vivado Fmax from `results.json`, measured SmolVLM workload, 1 GB/s, utilization 0.8, 32 output tokens):
-1. Start at 4×4, 16-bit (296 MHz): TTFT **399.92 s**, **3.7** tokens/s.
-2. Click 4-bit (162 MHz): tokens/s rises to **14.9**, but TTFT gets *slower* (**729.14 s**): 16-bit multipliers use DSP blocks and clock faster.
-3. Click 16×16 (still 4-bit): TTFT drops to **45.83 s**, tokens/s stays at 14.9.
-4. Drag the bandwidth slider to 4 GB/s: tokens/s follows it (about **59.4**); TTFT barely moves.
-5. Bottleneck panel: the vision encoder is about 92% of TTFT in every design.
-
-**Where the numbers come from.** The website only displays these; it doesn't change them.
-Missing data shows "n/a" or "pending".
+hw/ (Verilog) ── simulation ── Vivado synthesis ─> results.json ──────────┐
+eryc_model/ ── profile SmolVLM ─> profile_summary.json ─> perf/perf_model.py ┼─> anh_web/ (FastAPI + React)
+eryc_model/ ── 100 VQAv2 questions at 16/8/4 bits ─> accuracy.json ─────────┘
+```
 
 | On the page | Comes from |
 | --- | --- |
-| TTFT, tokens/s, answer time, compute / memory bound | `perf/perf_model.py` (`estimate()`, `phase_time()`) |
-| Workload (MACs, parameters, tokens) | `eryc_model/profile_summary.json`, else `perf/example_profile.json` |
-| Clock | Advanced setting, else `fmax_mhz` from `results.json`, else 100 MHz |
-| LUTs, DSPs, FFs, BRAM, Fmax, power, fits on chip | `results.json` (chip limits match `hw/scripts/run_sweep.py`) |
-| Energy per answer | `estimate()` with `power_w` from `results.json` |
-| Accuracy at 16 / 8 / 4 bits (Accuracy tab, answer card, Advanced verdict) | `eryc_model/accuracy.json` from `eryc_model/eval_accuracy.py` |
+| First word, words/s, answer time, compute/memory bound | `perf/perf_model.py` (per-phase roofline: `max(MACs / (P²·f·u), bytes / BW)`) |
+| Workload (MACs, parameters, tokens) | `eryc_model/profile_summary.json`, measured on SmolVLM-256M |
+| LUTs, DSPs, flip-flops, BRAM, clock, power, fits on chip | `results.json` from the Vivado sweep (Zynq-7020) |
+| Energy per answer | answer time × Vivado power |
+| Accuracy at 16 / 8 / 4 bits | `eryc_model/accuracy.json` from `eryc_model/eval_accuracy.py` |
 | Advanced: any P×P design | `anh_web/backend/custom_design.py` (fitted to `results.json`), `verilog_gen.py` |
-| "How good are the estimates?" | leave-one-out on `results.json`, plus `hw/estimate_checks.json` if it exists |
+| "How good are the estimates?" | leave-one-out on `results.json` (worst error 5.8%) and `hw/estimate_checks.json` (Vivado on unseen 12×12 designs) |
+| Beginner animation | `hw/model/systolic_model.py`, recorded by `hw/model/export_frames.py` |
 
-**Placeholder data:** cards using placeholder input show an amber **PLACEHOLDER DATA** pill (none
-should show now that the measured profile is in). The backend re-reads its data files when they change, so the site switches
-over by itself (no restart) when `eryc_model/profile_summary.json` or `eryc_model/accuracy.json` appear.
+**Hardware.** A P×P output-stationary systolic array of signed B-bit multiply-accumulate units
+(`hw/rtl/`), one parameterized file for all 9 designs (P = 4, 8, 16; B = 16, 8, 4). A P×P output
+tile takes K + 2P − 2 cycles; the 2B + 12-bit accumulators cannot overflow for K ≤ 8191 (SmolVLM's
+largest is 3072). A cycle-accurate Python model and a self-checking testbench pass for all 9 designs.
+
+| | 4×4 | 8×8 | 16×16 |
+| --- | --- | --- | --- |
+| 16-bit | design 1 | design 2 | design 3 (36 multipliers spill out of the 220 DSPs) |
+| 8-bit | design 4 | design 5 | design 6 |
+| 4-bit | design 7 | design 8 | design 9 |
+
+**Accuracy.** Every linear-layer weight of SmolVLM-256M is rounded to signed 16-, 8- or 4-bit
+integers (one scale per output channel, or per group of 128 for "4-bit, groups"), and the model
+answers the first 100 VQAv2 validation questions. Full precision, 16-bit and 8-bit: 50%;
+4-bit: 20%; 4-bit with groups of 128: 43%.
+
+## Reproduce the results
+
+All from the repository root, with the virtual environment's Python (`.\anh_web\.venv\Scripts\python`).
+```powershell
+python hw/model/systolic_model.py          # hardware model self-test
+python hw/scripts/run_tb.py                # simulate all 9 designs (Vivado xsim; or add --sim iverilog)
+python hw/scripts/run_sweep.py             # Vivado synthesis of all 9 -> results.json (~8 min)
+python hw/scripts/check_estimate.py        # Vivado on unseen 12x12 designs -> hw/estimate_checks.json
+python eryc_model/profile_model.py         # SmolVLM workload -> eryc_model/profile_summary.json
+python eryc_model/eval_accuracy.py         # accuracy at 16/8/4 bits -> eryc_model/accuracy.json (~1 hour on a CPU)
+python eryc_model/eval_accuracy.py --rescore   # re-score saved answers without the model (seconds)
+python hw/model/export_frames.py           # Beginner animation frames
+python perf/plot_perf.py                   # docs/tradeoff.png
+python perf/report_table.py                # docs/table_designs.tex
+python docs/make_architecture.py           # docs/architecture.png
+```
+Vivado commands need a terminal where Vivado is on the PATH, for example
+`$env:Path = "C:\Xilinx\Vivado\2022.2\bin;$env:Path"` in PowerShell.
+
+**Tests:**
+```powershell
+.\anh_web\.venv\Scripts\python -m pytest anh_web/tests eryc_model/tests docs/evaluation -q   # 60 tests
+cd anh_web\frontend; npm.cmd test -- --run                                                   # 37 tests
+```
+The backend tests recompute every number the API returns from `perf/perf_model.py`.
+
+## Repository layout
 
 ```
-anh_web/backend/     server.py (FastAPI app, calls perf_model.py), data.py (loads the data files)
-anh_web/frontend/    React + Vite app: src/App.jsx, src/api.js, src/format.js, src/components/
-                     src/pages/ (Home, Beginner, Intermediate, Advanced, Code) + src/levels.js
-                     src/charts/ (scales, tooltip, width hook for the hand-drawn SVG charts)
-                     src/highlight.js (code colouring for the developer view)
-anh_web/tests/       backend tests (pytest)
+hw/            Verilog (rtl/), testbench (tb/), Python hardware model (model/), Vivado scripts (scripts/)
+perf/          performance model, figure and table scripts, latency measurement
+eryc_model/    SmolVLM loading (vlm.py), profiling, quantization and accuracy evaluation
+anh_web/       backend/ (FastAPI), frontend/ (React + Vite, hand-drawn SVG charts), tests/
+docs/          figures, architecture diagram, final report source (final_report/), user-study kit
+               (evaluation/), mid-project material (midproject/)
+deploy/        Hugging Face Space (Dockerfile + instructions)
+results.json   Vivado results for the 9 designs
 ```
 
-Note: `npm audit` reports warnings in development tools only (Vite's esbuild, Vitest), not in the
-page itself. Upgrading them is planned after the midproject.
+## Team contributions
 
-## Deadlines
+- **Lucius Casertano:** Verilog systolic array, verification and Vivado synthesis; performance model
+  and resource estimator; the final website (levels, charts, animation, Advanced builder, Code view);
+  accuracy evaluation; deployment.
+- **Eryc Rodriguez:** SmolVLM-256M integration (`eryc_model/vlm.py`, smoke test) and the measured
+  workload profile behind every number.
+- **Anh Tran:** the first FastAPI backend and React page, the Ask-the-model panel, and backend tests
+  that check the API against the performance model.
 
-- **Midproject: Sun Nov 1, 11:59 PM.** 3–4 page report (Overleaf template), repo link, 2-minute video.
-  Every member submits their own `P10_MidProject_FullName.zip`.
-- **Final: Dec 11.**
+## Acknowledgments
 
-Model: [SmolVLM-256M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) (Apache 2.0).
+- Model: [SmolVLM-256M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) by Hugging Face (Apache 2.0).
+- Data: [VQAv2](https://visualqa.org/) validation questions (annotations CC BY 4.0, COCO images), via the
+  [merve/vqav2-small](https://huggingface.co/datasets/merve/vqav2-small) subset.
+- Libraries and tools: PyTorch, Hugging Face Transformers and Datasets, FastAPI, Uvicorn, NumPy,
+  Matplotlib, React, Vite, Vitest, AMD Vivado, Icarus Verilog.
+- Ideas: systolic arrays (Kung, 1982), the roofline model (Williams et al., 2009), and explorable
+  ML explainers such as CNN Explainer and Transformer Explainer. Full references are in the report.
+- Thanks to Dr. Jyotikrishna Dass and Lydia for their mid-project feedback.
+
+All icons and figures were made by the team.

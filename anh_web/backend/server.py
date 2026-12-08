@@ -10,6 +10,7 @@ Run (from the anh_web folder):
 import importlib.util
 import os
 import sys
+import threading
 import time
 from typing import Optional
 
@@ -330,10 +331,17 @@ def run_custom_design(P, bits, bw_gbs, f_mhz_override, util, out_tokens):
 # (and data.VLM_PATH). If his file, function name or arguments end up
 # different, only change those.
 _model = {"path": None, "module": None}
+# one load at a time: the deployed site preloads in a background thread while a question may arrive
+_model_lock = threading.Lock()
 
 
 def load_model():
     """Load Eryc's model file once. Returns (module, message); module is None if it can't be used."""
+    with _model_lock:
+        return _load_model_locked()
+
+
+def _load_model_locked():
     path = data.VLM_PATH
     if not os.path.exists(path):
         return None, "Model not connected yet (waiting for eryc_model/vlm.py)"
@@ -606,3 +614,18 @@ def source(name: str):
     file.close()
     return {"name": name, "path": info["path"], "language": info["language"],
             "about": info["about"], "text": text}
+
+
+# Deployed site (deploy/Dockerfile): serve the built page from the same server, so the page
+# and /api share one address. Mounted last so every /api route above wins. Locally the
+# page still comes from `npm run dev`, and this does nothing until anh_web/frontend/dist exists.
+DIST_DIR = os.environ.get("EDGEVLM_DIST", os.path.join(data.REPO_ROOT, "anh_web", "frontend", "dist"))
+if os.path.isdir(DIST_DIR):
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="page")
+
+
+# On the deployed site, start loading the model in the background as soon as the server
+# starts, so the first visitor's question doesn't also wait for the download.
+if os.environ.get("EDGEVLM_PRELOAD_MODEL") == "1":
+    threading.Thread(target=load_model, daemon=True).start()

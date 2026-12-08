@@ -150,3 +150,17 @@ export function smartDecimals(value) {
   }
   return 2;
 }
+
+// colour for a compareText() result: green when better, amber when worse, grey when the same
+export function compareTone(text) {
+  if (!text) {
+    return "";
+  }
+  if (text.startsWith("same")) {
+    return "same";
+  }
+  if (/ (slower|lower|more) than /.test(text)) {
+    return "worse";
+  }
+  return "better";
+}

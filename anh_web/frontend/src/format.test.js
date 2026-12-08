@@ -7,6 +7,7 @@ import {
   findDesign,
   ratio,
   compareText,
+  compareTone,
   humanDuration,
   smartDecimals,
 } from "./format.js";
@@ -99,5 +100,17 @@ describe("plain-language numbers", () => {
     expect(smartDecimals(3.71)).toBe(1);
     expect(smartDecimals(0.27)).toBe(2);
     expect(smartDecimals(null)).toBe(0);
+  });
+});
+
+describe("compareTone", () => {
+  it("colours better, worse and same", () => {
+    expect(compareTone("2.3× slower than the 4×4/16-bit start")).toBe("worse");
+    expect(compareTone("2.5× more than the 4×4/16-bit start")).toBe("worse");
+    expect(compareTone("2.0× lower than 4×4/16-bit")).toBe("worse");
+    expect(compareTone("4.0× higher than 4×4/16-bit")).toBe("better");
+    expect(compareTone("3.8× less than the 4×4/16-bit start")).toBe("better");
+    expect(compareTone("same as the 4×4/16-bit start")).toBe("same");
+    expect(compareTone("")).toBe("");
   });
 });
