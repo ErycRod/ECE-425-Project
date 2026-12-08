@@ -1,0 +1,8 @@
+# keep local installs and build output out of deploy images
+**/node_modules
+**/.venv
+**/dist
+**/__pycache__
+**/.pytest_cache
+build/
+.git

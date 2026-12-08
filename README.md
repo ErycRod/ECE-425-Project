@@ -3,7 +3,7 @@
 **How accelerator design choices shape a vision-language model's speed on an edge FPGA.**
 An interactive learning site for ECE 425/525 (University of Arizona, Fall 2026), team P10.
 
-**Live site:** https://USERNAME-edgevlm-lab.hf.space &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
+**Live site:** https://edgevlm-lab.onrender.com (free server: the first visit can take a minute to wake it up) &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
 
 **Team:** Lucius Casertano, Eryc Rodriguez, Anh Tran
 
@@ -64,8 +64,10 @@ Open **http://localhost:5173**. The first question in "Ask the model" downloads 
 If PowerShell refuses `npm`, use `npm.cmd` as above (or run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once).
 
-**Deployed version:** the live site is a free Hugging Face Docker Space that builds this repository
-from GitHub. Setup steps: [`deploy/huggingface/README.md`](deploy/huggingface/README.md).
+**Online demo:** the live site runs this repository's Docker image on Render's free plan
+([`deploy/render/README.md`](deploy/render/README.md)). The free plan has 512 MB of memory, too little
+for SmolVLM, so "Ask the model" is switched off online and works when you run the site locally as
+above. Everything else is the same.
 
 ## Quick check that it works
 
@@ -132,7 +134,7 @@ Vivado commands need a terminal where Vivado is on the PATH, for example
 
 **Tests:**
 ```powershell
-.\anh_web\.venv\Scripts\python -m pytest anh_web/tests eryc_model/tests docs/evaluation -q   # 60 tests
+.\anh_web\.venv\Scripts\python -m pytest anh_web/tests eryc_model/tests docs/evaluation -q   # 61 tests
 cd anh_web\frontend; npm.cmd test -- --run                                                   # 37 tests
 ```
 The backend tests recompute every number the API returns from `perf/perf_model.py`.
@@ -146,7 +148,7 @@ eryc_model/    SmolVLM loading (vlm.py), profiling, quantization and accuracy ev
 anh_web/       backend/ (FastAPI), frontend/ (React + Vite, hand-drawn SVG charts), tests/
 docs/          figures, architecture diagram, final report source (final_report/), user-study kit
                (evaluation/), mid-project material (midproject/)
-deploy/        Hugging Face Space (Dockerfile + instructions)
+deploy/        online demo: render/ (free, used for the live site) and huggingface/ (needs a PRO plan)
 results.json   Vivado results for the 9 designs
 ```
 
@@ -165,6 +167,7 @@ results.json   Vivado results for the 9 designs
 - Model: [SmolVLM-256M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) by Hugging Face (Apache 2.0).
 - Data: [VQAv2](https://visualqa.org/) validation questions (annotations CC BY 4.0, COCO images), via the
   [merve/vqav2-small](https://huggingface.co/datasets/merve/vqav2-small) subset.
+- Hosting: Render (online demo).
 - Libraries and tools: PyTorch, Hugging Face Transformers and Datasets, FastAPI, Uvicorn, NumPy,
   Matplotlib, React, Vite, Vitest, AMD Vivado, Icarus Verilog.
 - Ideas: systolic arrays (Kung, 1982), the roofline model (Williams et al., 2009), and explorable
