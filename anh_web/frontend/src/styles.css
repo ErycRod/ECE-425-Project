@@ -1988,6 +1988,35 @@ pre.code-block:not(.json-response):not(.wrap) {
   color: var(--alarm);
 }
 
+/* ---------- code page: how the code ties in ---------- */
+
+.codemap {
+  margin-bottom: 18px;
+}
+
+.codemap-lead {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.codemap-file {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.codemap-tab {
+  font-size: 11px;
+  color: var(--accent, var(--muted));
+}
+
+.legend-note,
+.takeaway-note {
+  color: var(--muted);
+}
+
 /* ---------- pipeline strip ---------- */
 
 .pipeline {
@@ -3055,6 +3084,20 @@ pre.code-block:not(.json-response):not(.wrap) {
 .acc-row-current .acc-value {
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
+}
+
+.acc-explain {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.acc-explain strong {
+  color: var(--text);
 }
 
 .acc-agree {

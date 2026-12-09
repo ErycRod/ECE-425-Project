@@ -25,7 +25,7 @@ export default function IntermediatePage(props) {
         key: "tradeoff",
         label: "Tradeoff",
         icon: "scatter",
-        content: <TradeoffChart sweep={sweep} P={props.P} bits={props.bits} onSelect={props.onSelect} />,
+        content: <TradeoffChart sweep={sweep} P={props.P} bits={props.bits} onSelect={props.onSelect} accuracy={props.accuracy} />,
       },
       {
         key: "time",

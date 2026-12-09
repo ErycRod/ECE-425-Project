@@ -27,17 +27,25 @@ export function BitMarker(props) {
   return <circle cx={props.x} cy={props.y} r={r} style={style} />;
 }
 
-export function BitLegend() {
+// Legend for the bit widths. With accuracy.json loaded it also says how often each
+// precision answers right, since speed is not the whole trade-off (pilot feedback).
+export function BitLegend(props) {
   const bitsList = [16, 8, 4];
+  const accuracy = props.accuracy || null;
   let items = [];
   for (let i = 0; i < bitsList.length; i++) {
     const bits = bitsList[i];
+    let right = null;
+    if (accuracy && accuracy[String(bits)] && typeof accuracy[String(bits)].score === "number") {
+      right = <span className="legend-note"> · {Math.round(accuracy[String(bits)].score * 100)}% right</span>;
+    }
     items.push(
       <span className="legend-item" key={bits}>
         <svg width="14" height="14" aria-hidden="true">
           <BitMarker bits={bits} x={7} y={7} r={4.5} />
         </svg>
         {BIT_NAME[bits]}
+        {right}
       </span>
     );
   }
@@ -202,6 +210,21 @@ export default function TradeoffChart(props) {
     );
   }
 
+  // The top-left 4-bit design looks best on both axes, so say what it costs (pilot feedback):
+  // not power (small 4-bit multipliers draw little and finish sooner), but correct answers.
+  let fourBitNote = null;
+  const acc = props.accuracy || null;
+  if (acc && acc["4"] && acc["16"] && typeof acc["4"].score === "number") {
+    fourBitNote = (
+      <span className="takeaway-note">
+        {" "}The top-left 4-bit design looks best, but this chart shows only speed. Its cost is
+        correctness: 4-bit weights answer {Math.round(acc["4"].score * 100)}% of the test questions
+        right versus {Math.round(acc["16"].score * 100)}% at 16 or 8 bits. Power is not the catch:
+        4-bit multipliers are small, so it also uses the least energy per answer.
+      </span>
+    );
+  }
+
   // table view (same numbers)
   let rows = [];
   for (let i = 0; i < designs.length; i++) {
@@ -220,6 +243,7 @@ export default function TradeoffChart(props) {
         <>
           Up = talks faster (set by <strong>bits</strong>). Left = first word sooner (set by{" "}
           <strong>array size</strong>). Click a point to try it.
+          {fourBitNote}
         </>
       }
       info={
@@ -231,7 +255,7 @@ export default function TradeoffChart(props) {
       }
       table={{ columns: ["Design", "Array/bits", "MHz", "TTFT (s)", "tok/s"], rows: rows }}
     >
-      <BitLegend />
+      <BitLegend accuracy={props.accuracy} />
       <div className="chart-box" ref={boxRef}>
         <svg width={width} height={HEIGHT} role="img" aria-label="Scatter of the 9 designs">
           {grid}

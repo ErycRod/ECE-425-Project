@@ -278,7 +278,8 @@ central view is the tradeoff chart (\cref{fig:teaser}E): first-word time on a lo
 because they are the two phases: bit width moves a design vertically and array size moves it
 horizontally, so the nine designs fall into rows and columns and the main lesson becomes geometric
 (G1). Bit width is encoded redundantly by color and marker shape (circle, square, triangle), so the
-chart reads without color; labels show the array size. We considered a radar chart and parallel
+chart reads without color; labels show the array size, and the legend gives each precision's
+accuracy, because the chart alone shows only speed (G4). We considered a radar chart and parallel
 coordinates for the four metrics but rejected both: they hide the two-phase structure that the
 scatter makes obvious. Five more tabs show one chart at a time, each with a takeaway sentence and a
 table view: accuracy versus bits (\cref{fig:accuracy}), the per-phase time split, writing speed
@@ -534,14 +535,20 @@ gained one.
 \subsection{Informal Pilot Feedback}
 \label{sec:pilot}
 
-% TODO: if classmates/friends try the site, replace or extend this paragraph with their feedback.
-Before inviting peers, we ran the eight tasks of our study sheet ourselves as first-time users in a
-desktop and a phone-width browser (an informal developer pilot, not participant data). All eight were
-completable in 2--9 actions. The pilot led to six fixes: the animation no longer starts with a PE
-selected (which gave away a task); the bandwidth slider gained an accessible name; progress now
-persists across levels; each level ends with a link to the next; challenges ignore arrays above
-24$\times$24, which had let users ``win'' with unrealistic designs; and chart tabs were shortened to
-fit on one line. The mid-project feedback drove the larger redesign: the four Bloom levels, the
+We asked three peers outside the course to try the live site informally for about ten minutes
+each (an informal pilot, not a formal study). All three changed designs and read the results without
+help, and each raised one confusion that led to a late-stage change. One did not see how the Code
+level ties into the rest of the site, so the Code level now opens with a five-step chain (Verilog,
+Vivado, measured workload, roofline model, website) that names the file and the tab for each step.
+One was puzzled that full precision, 16-bit and 8-bit all score 50\%, so the accuracy view now
+explains that 50\% is the model's own full-precision score under strict scoring and that each bar
+should be read against it. One read the 16$\times$16 4-bit design as best on every count, with no
+power trade-off; the tradeoff chart's legend now gives each precision's accuracy, and its takeaway
+says that the chart shows speed only and that 4-bit weights cost correctness rather than power (that
+design also uses the least energy per answer). Before the pilot, our own run-through of the eight
+tasks of our study sheet, on a desktop and a phone-width browser, led to six smaller fixes, such as
+challenges that ignore arrays above 24$\times$24 and progress that persists across levels.
+The mid-project feedback drove the larger redesign: the four Bloom levels, the
 one-sentence answer, icons and info tips, the animated dataflow, and the developer view of the code
 all respond to comments that the first version was text- and number-heavy and did not teach the
 concepts behind the numbers.
