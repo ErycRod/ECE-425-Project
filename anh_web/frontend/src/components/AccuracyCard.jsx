@@ -178,6 +178,12 @@ export default function AccuracyCard(props) {
       }
       table={{ columns: ["Weights", "Right answers", "Words/s"], rows: tableRows }}
     >
+      <p className="acc-explain">
+        <strong>Why 50%?</strong> That is the model's own score with full-precision weights: a
+        256M-parameter model is tiny, and an answer only counts if it matches the expected short
+        answer. So read each bar against the full-precision bar, not against 100%: the question is
+        how much fewer bits <em>lose</em>.
+      </p>
       <div className="acc-bars">{bars}</div>
       <p className="acc-source">
         {acc.n} questions from {acc.dataset}
