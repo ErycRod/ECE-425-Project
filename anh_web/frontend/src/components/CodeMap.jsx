@@ -54,7 +54,16 @@ export default function CodeMap() {
           {i + 1}. {step.name}
         </span>
         <span className="pipe-text">{step.text}</span>
-        <code className="codemap-file">{step.file}</code>
+        <code className="codemap-file">
+          {/* allow a line break after each "/" so a long path wraps at a folder, not mid-name */}
+          {step.file.split("/").map((part, i, all) => (
+            <span key={i}>
+              {part}
+              {i < all.length - 1 ? "/" : ""}
+              {i < all.length - 1 ? <wbr /> : null}
+            </span>
+          ))}
+        </code>
         <span className="codemap-tab">{step.tab}</span>
       </li>
     );

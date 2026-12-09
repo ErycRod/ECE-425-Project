@@ -5,8 +5,9 @@ import useWidth from "../charts/useWidth.js";
 import { linearScale, linearTicks, tickLabel } from "../charts/scale.js";
 import { formatSeconds, shortDesignName } from "../format.js";
 
-// phase colours (checked for colour-blind contrast on the dark card)
-export const PHASE_COLOR = { vision: "#c98500", prefill: "#d55181", decode: "#9085e9" };
+// phase colours follow what limits each phase: blues for the math-limited ones (dark, light),
+// teal for memory-limited decode. Dark / light / mid, so they also stay apart in greyscale.
+export const PHASE_COLOR = { vision: "#24427F", prefill: "#8FA9DB", decode: "#0F766E" };
 
 const ROW_H = 28;
 const BAR_H = 16;
@@ -94,7 +95,7 @@ export default function PhaseBreakdown(props) {
       const isLast = p === parts.length - 1;
       let shape;
       if (isLast) {
-        shape = <path d={rightRounded(left, barTop, w, BAR_H, 4)} />;
+        shape = <path d={rightRounded(left, barTop, w, BAR_H, 0)} />;
       } else {
         shape = <rect x={left} y={barTop} width={w} height={BAR_H} />;
       }
@@ -130,7 +131,7 @@ export default function PhaseBreakdown(props) {
 
     rows.push(
       <g key={d.design} className={rowClass} onClick={() => props.onSelect(d.P, d.bits)}>
-        <rect x={0} y={rowTop} width={width} height={ROW_H} className="row-band" rx={6} />
+        <rect x={0} y={rowTop} width={width} height={ROW_H} className="row-band" />
         <text x={8} y={rowTop + ROW_H / 2 + 4} className="row-label">
           {d.P}×{d.P} · {d.bits}b
         </text>

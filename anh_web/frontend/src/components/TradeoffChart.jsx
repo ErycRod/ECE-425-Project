@@ -234,6 +234,10 @@ export default function TradeoffChart(props) {
       cells: [d.design, shortDesignName(d.P, d.bits), d.f_mhz, formatSeconds(d.ttft_s), formatRate(d.tokens_per_s)],
     });
   }
+  // the Advanced level's own design (the star), when it isn't one of the 9
+  if (props.extra && props.extra.row) {
+    rows.push({ current: true, cells: props.extra.row });
+  }
 
   return (
     <ChartCard
@@ -254,6 +258,7 @@ export default function TradeoffChart(props) {
         </>
       }
       table={{ columns: ["Design", "Array/bits", "MHz", "TTFT (s)", "tok/s"], rows: rows }}
+      tableBelow={props.tableBelow}
     >
       <BitLegend accuracy={props.accuracy} />
       <div className="chart-box" ref={boxRef}>

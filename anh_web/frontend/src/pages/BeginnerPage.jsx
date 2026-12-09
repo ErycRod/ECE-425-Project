@@ -1,6 +1,6 @@
 import useStoredState from "../useStoredState.js";
 import Icon from "../components/Icon.jsx";
-import PageIntro from "../components/PageIntro.jsx";
+import { findPage } from "../levels.js";
 import PipelineStrip from "../components/PipelineStrip.jsx";
 import QuickCheck from "../components/QuickCheck.jsx";
 import MatrixDemo from "../components/MatrixDemo.jsx";
@@ -205,23 +205,53 @@ export default function BeginnerPage(props) {
     );
   }
 
+  // quick checks answered right, for the tally under the lesson list
+  let checkTotal = 0;
+  let checkRight = 0;
+  let progress = [];
+  for (let i = 0; i < steps.length; i++) {
+    if (steps[i].check) {
+      checkTotal = checkTotal + 1;
+      if (passed[i]) {
+        checkRight = checkRight + 1;
+      }
+      progress.push(<span key={i} className={passed[i] ? "step-progress-seg step-progress-seg-on" : "step-progress-seg"}></span>);
+    }
+  }
+
+  const page = findPage("beginner");
+
   return (
     <div className="level-page">
-      <PageIntro page="beginner" />
-      <div className="goals card">
-        <h2 className="card-title card-title-icon">
-          <Icon name="target" size={14} /> By the end you can
-        </h2>
-        <ol className="goal-list">
-          {GOALS.map((goal) => (
-            <li key={goal}>{goal}</li>
-          ))}
-        </ol>
-      </div>
+      <header className="level-head">
+        <div className="level-head-main">
+          <p className="eyebrow">Level 1 · {page.bloom}</p>
+          <h1 className="level-head-title">{page.name}</h1>
+          <p className="level-head-lead">{page.goal}</p>
+        </div>
+        <div className="level-head-goals">
+          <h2 className="card-title">By the end you can</h2>
+          <ol className="goal-list">
+            {GOALS.map((goal) => (
+              <li key={goal}>{goal}</li>
+            ))}
+          </ol>
+        </div>
+      </header>
 
       <div className="stepper">
-        <ol className="step-list">{stepList}</ol>
-        <section className="card step-card">
+        <aside className="step-rail">
+          <h2 className="card-title">Lessons</h2>
+          <ol className="step-list">{stepList}</ol>
+          <div className="step-progress">
+            <p className="card-title">Quick checks right</p>
+            <p className="step-progress-count mono">
+              {checkRight} <span className="dim">/ {checkTotal}</span>
+            </p>
+            <div className="step-progress-bar" aria-hidden="true">{progress}</div>
+          </div>
+        </aside>
+        <section className="step-card">
           <p className="step-count mono">
             Step {step + 1} of {steps.length}
           </p>
