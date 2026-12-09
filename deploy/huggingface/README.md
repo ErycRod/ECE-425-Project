@@ -1,6 +1,6 @@
 # Deploying the website to a Hugging Face Space
 
-The live site is a free **Docker Space**. The Space holds only two files: `Dockerfile` (it
+The live site is a **Docker Space** (creating one needs a Hugging Face PRO account; CPU basic hardware is included). The Space holds only two files: `Dockerfile` (it
 downloads this repository from GitHub, builds the page and starts the backend) and
 `README.md` (the Space settings). Everything else stays on GitHub.
 
