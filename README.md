@@ -3,7 +3,7 @@
 **How accelerator design choices shape a vision-language model's speed on an edge FPGA.**
 An interactive learning site for ECE 425/525 (University of Arizona, Fall 2026), team P10.
 
-**Live site:** https://edgevlm-lab.onrender.com (free server: the first visit can take a minute to wake it up) &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
+**Live site:** https://lcasertano-edgevlm-lab.hf.space (backup without the model: https://edgevlm-lab.onrender.com) &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
 
 **Team:** Lucius Casertano, Eryc Rodriguez, Anh Tran
 
@@ -64,10 +64,11 @@ Open **http://localhost:5173**. The first question in "Ask the model" downloads 
 If PowerShell refuses `npm`, use `npm.cmd` as above (or run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once).
 
-**Online demo:** the live site runs this repository's Docker image on Render's free plan
-([`deploy/render/README.md`](deploy/render/README.md)). The free plan has 512 MB of memory, too little
-for SmolVLM, so "Ask the model" is switched off online and works when you run the site locally as
-above. Everything else is the same.
+**Online:** the live site is a Hugging Face Docker Space that builds this repository from GitHub
+and runs everything, including SmolVLM ([`deploy/huggingface/README.md`](deploy/huggingface/README.md)).
+A backup copy runs on Render's free plan ([`deploy/render/README.md`](deploy/render/README.md)); its
+512 MB of memory is too little for SmolVLM, so "Ask the model" is switched off there. Free servers
+sleep when unused, so the first visit can take a minute.
 
 ## Quick check that it works
 
@@ -148,7 +149,7 @@ eryc_model/    SmolVLM loading (vlm.py), profiling, quantization and accuracy ev
 anh_web/       backend/ (FastAPI), frontend/ (React + Vite, hand-drawn SVG charts), tests/
 docs/          figures, architecture diagram, final report source (final_report/), user-study kit
                (evaluation/), mid-project material (midproject/)
-deploy/        online demo: render/ (free, used for the live site) and huggingface/ (needs a PRO plan)
+deploy/        online deployment: huggingface/ (live site, with the model) and render/ (free backup)
 results.json   Vivado results for the 9 designs
 ```
 
@@ -167,7 +168,7 @@ results.json   Vivado results for the 9 designs
 - Model: [SmolVLM-256M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) by Hugging Face (Apache 2.0).
 - Data: [VQAv2](https://visualqa.org/) validation questions (annotations CC BY 4.0, COCO images), via the
   [merve/vqav2-small](https://huggingface.co/datasets/merve/vqav2-small) subset.
-- Hosting: Render (online demo).
+- Hosting: Hugging Face Spaces (live site) and Render (backup).
 - Libraries and tools: PyTorch, Hugging Face Transformers and Datasets, FastAPI, Uvicorn, NumPy,
   Matplotlib, React, Vite, Vitest, AMD Vivado, Icarus Verilog.
 - Ideas: systolic arrays (Kung, 1982), the roofline model (Williams et al., 2009), and explorable

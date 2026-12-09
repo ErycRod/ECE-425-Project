@@ -1,3 +1,3 @@
-Since mid-2026, Hugging Face requires a paid plan (PRO) to create Docker Spaces, so the live demo
-uses Render instead (`deploy/render/`). These files still work for a PRO account and run the
-full site including SmolVLM.
+Creating a Docker Space needs a Hugging Face PRO account (since mid-2026). The live site
+(https://lcasertano-edgevlm-lab.hf.space) uses these files and runs the full site including SmolVLM.
+`deploy/render/` is a free backup that runs everything except the model.

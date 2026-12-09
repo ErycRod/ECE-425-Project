@@ -22,7 +22,7 @@
 \usepackage{amsmath}
 
 %% ---- Fill these in once they exist (they are used in the abstract and Supplemental Materials) ----
-\newcommand{\liveurl}{https://edgevlm-lab.onrender.com}             % TODO: check this matches the Render URL
+\newcommand{\liveurl}{https://lcasertano-edgevlm-lab.hf.space}
 \newcommand{\videourl}{https://YOUR-VIDEO-LINK}                        % TODO: demo video link
 \newcommand{\repourl}{https://github.com/ErycRod/ECE-425-Project}
 
@@ -421,9 +421,9 @@ hand-drawn SVG with no chart library, and icons are inline SVG. The FastAPI back
 performance model directly and returns results in about 1.1~ms per slider move (median over 50
 requests; the model itself takes 8~$\mu$s for all nine designs). SmolVLM-256M runs in PyTorch on the
 server CPU and answers a typical question in about 9~s on a laptop. The repository has 48 backend,
-37 frontend and 13 model and evaluation tests. The online demo is one Docker container on a free
-Render web service that serves the built page together with the API; its 512~MB memory limit is too
-small for SmolVLM, so the online demo omits the model and the Ask panel works in the local setup.
+37 frontend and 13 model and evaluation tests. The live site is one Docker container on a Hugging
+Face Space (2 vCPU, 16~GB) that builds the page from the repository and serves it together with the
+API and SmolVLM; a backup copy without the model runs on Render's free tier.
 
 
 \section{Evaluation and Usage Scenarios}
@@ -618,7 +618,7 @@ the sweet spot between speed and correctness on this chip.
 \section*{Supplemental Materials}
 \label{sec:supplemental_materials}
 
-(1) Live website: \url{\liveurl}. (2) Source code, README and reproduction instructions:
+(1) Live website: \url{\liveurl} (backup without the model: \url{https://edgevlm-lab.onrender.com}). (2) Source code, README and reproduction instructions:
 \url{\repourl}. (3) Five-minute demo video: \url{\videourl}.
 
 
