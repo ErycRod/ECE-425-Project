@@ -214,7 +214,7 @@ strong {
 }
 
 .chip-label .icon {
-  display: none;
+  color: var(--ink-2);
 }
 
 .info-button {
@@ -345,7 +345,6 @@ strong {
   font-weight: 600;
 }
 
-.level-tab-name .icon,
 .level-tab-bloom {
   display: none;
 }
@@ -430,7 +429,7 @@ strong {
 }
 
 .card-title-icon .icon {
-  display: none;
+  color: var(--ink);
 }
 
 .card-actions {
@@ -540,11 +539,6 @@ strong {
   cursor: default;
   background: transparent;
   color: var(--ink);
-}
-
-.button-primary .icon,
-.button-secondary .icon {
-  display: none;
 }
 
 .chip-button {
@@ -839,7 +833,7 @@ strong {
 }
 
 .lesson-list .icon {
-  display: none;
+  color: var(--ink-2);
 }
 
 .lesson-why {
@@ -964,7 +958,7 @@ strong {
 }
 
 .hero-sub .icon {
-  display: none;
+  color: var(--muted);
 }
 
 .hero-dot {
@@ -1115,7 +1109,7 @@ strong {
   gap: 6px;
   min-height: 44px;
   margin-bottom: -1px;
-  padding: 0 var(--s4);
+  padding: 0 10px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
@@ -1123,11 +1117,6 @@ strong {
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-}
-
-.chart-tab .icon,
-.tab .icon {
-  display: none;
 }
 
 .chart-tab:hover,
@@ -2087,8 +2076,14 @@ pre.code-block:not(.json-response):not(.wrap) {
   box-shadow: 0 0 0 1px var(--ink);
 }
 
-.pipe-icon {
-  display: none;
+/* icons in a small square outline, the same shape as the step numbers */
+.pipe-icon,
+.persona-icon {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 7px;
+  border: 1px solid var(--ink);
+  color: var(--ink);
 }
 
 .pipe-name {
@@ -2228,7 +2223,8 @@ pre.code-block:not(.json-response):not(.wrap) {
 }
 
 .tile .icon {
-  display: none;
+  color: var(--ink);
+  margin-bottom: 2px;
 }
 
 .tile-compute {
@@ -2272,7 +2268,7 @@ pre.code-block:not(.json-response):not(.wrap) {
 }
 
 .level-card-top .icon {
-  display: none;
+  color: var(--ink);
 }
 
 .level-card-name {
@@ -2317,10 +2313,6 @@ pre.code-block:not(.json-response):not(.wrap) {
   gap: var(--s3);
   padding: var(--s4) 0;
   border-bottom: 1px solid var(--paper-3);
-}
-
-.persona-icon {
-  display: none;
 }
 
 .persona p {
@@ -2380,7 +2372,22 @@ pre.code-block:not(.json-response):not(.wrap) {
   gap: var(--s3);
 }
 
+/* the page's icon sits in a square box in front of the name */
+.title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+}
+
 .level-head-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
   margin: 0;
   font-size: 52px;
   line-height: 1.02;
@@ -3340,7 +3347,7 @@ pre.code-block:not(.json-response):not(.wrap) {
 }
 
 .next-level-name .icon {
-  display: none;
+  color: var(--ink);
 }
 
 .next-level-goal {

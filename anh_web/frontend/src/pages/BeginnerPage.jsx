@@ -226,11 +226,18 @@ export default function BeginnerPage(props) {
       <header className="level-head">
         <div className="level-head-main">
           <p className="eyebrow">Level 1 · {page.bloom}</p>
-          <h1 className="level-head-title">{page.name}</h1>
+          <h1 className="level-head-title">
+            <span className="title-icon" aria-hidden="true">
+              <Icon name={page.icon} size={24} />
+            </span>
+            {page.name}
+          </h1>
           <p className="level-head-lead">{page.goal}</p>
         </div>
         <div className="level-head-goals">
-          <h2 className="card-title">By the end you can</h2>
+          <h2 className="card-title card-title-icon">
+            <Icon name="target" size={14} /> By the end you can
+          </h2>
           <ol className="goal-list">
             {GOALS.map((goal) => (
               <li key={goal}>{goal}</li>
