@@ -1,3 +1,4 @@
+import Icon from "./Icon.jsx";
 import { findPage } from "../levels.js";
 
 // numbered levels; Home and Code have no number
@@ -13,7 +14,12 @@ export default function PageIntro(props) {
   return (
     <div className="page-intro">
       <p className="eyebrow">{label}</p>
-      <h1 className="level-head-title">{page.name}</h1>
+      <h1 className="level-head-title">
+        <span className="title-icon" aria-hidden="true">
+          <Icon name={page.icon} size={24} />
+        </span>
+        {page.name}
+      </h1>
       <p className="level-head-lead">{props.goal || page.goal}</p>
     </div>
   );
