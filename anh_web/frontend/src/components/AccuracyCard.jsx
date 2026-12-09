@@ -4,7 +4,7 @@ import { BIT_COLOR } from "./TradeoffChart.jsx";
 import { formatRate, findDesign } from "../format.js";
 import { agreementSummary } from "../accuracy.js";
 
-const FULL_COLOR = "#6d7fa8";
+const FULL_COLOR = "#8C8672";
 
 // colour of each setting's bar (full precision is neutral, 4-bit groups share the 4-bit colour)
 function colorFor(key) {

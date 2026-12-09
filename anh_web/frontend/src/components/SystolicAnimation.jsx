@@ -17,7 +17,7 @@ function Chip(props) {
       className={"op-chip op-chip-" + props.tone}
       style={{ transform: "translate(" + props.x + "px, " + props.y + "px)", opacity: props.hidden ? 0 : 1 }}
     >
-      <rect x={-CHIP / 2} y={-CHIP / 2} width={CHIP} height={CHIP} rx={6} />
+      <rect x={-CHIP / 2} y={-CHIP / 2} width={CHIP} height={CHIP} />
       <text y={4.5} textAnchor="middle">
         {props.value}
       </text>
@@ -128,7 +128,7 @@ export default function SystolicAnimation() {
             }
           }}
         >
-          <rect x={peX(j)} y={peY(i)} width={CELL} height={CELL} rx={12} />
+          <rect x={peX(j)} y={peY(i)} width={CELL} height={CELL} />
           <text x={peX(j) + CELL - 10} y={peY(i) + 44} className="pe-acc" textAnchor="end">
             {frame.acc[i][j]}
           </text>

@@ -6,7 +6,8 @@ import InfoTip from "./InfoTip.jsx";
 // takeaway, and a "Table" button that swaps the chart for the same numbers as a table
 // (so nothing is only readable by colour or by hovering).
 //
-// props: icon, title, info (JSX), takeaway (JSX), table ({ columns, rows }), wide, children
+// props: icon, title, info (JSX), takeaway (JSX), table ({ columns, rows }), wide,
+//        tableBelow (show the table under the chart all the time instead of a toggle), children
 export default function ChartCard(props) {
   const [showTable, setShowTable] = useState(false);
 
@@ -16,7 +17,7 @@ export default function ChartCard(props) {
   }
 
   let tableButton = null;
-  if (props.table) {
+  if (props.table && !props.tableBelow) {
     let buttonClass = "chip-button";
     if (showTable) {
       buttonClass = buttonClass + " chip-button-on";
@@ -48,7 +49,17 @@ export default function ChartCard(props) {
   }
 
   let body = props.children;
-  if (showTable && props.table) {
+  if (props.table && props.tableBelow) {
+    body = (
+      <>
+        {props.children}
+        <div className="chart-table-below">
+          <h3 className="chart-table-label">Same numbers as a table</h3>
+          <DataTable columns={props.table.columns} rows={props.table.rows} />
+        </div>
+      </>
+    );
+  } else if (showTable && props.table) {
     body = <DataTable columns={props.table.columns} rows={props.table.rows} />;
   }
 

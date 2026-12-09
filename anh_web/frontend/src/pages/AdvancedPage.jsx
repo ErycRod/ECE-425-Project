@@ -12,6 +12,7 @@ import ResourcesCard from "../components/ResourcesCard.jsx";
 import VerilogCard from "../components/VerilogCard.jsx";
 import EstimateCheckCard from "../components/EstimateCheckCard.jsx";
 import { postCustomDesign } from "../api.js";
+import { shortDesignName, formatSeconds, formatRate } from "../format.js";
 
 const DEBOUNCE_MS = 200;
 // Zynq-7020 limits, used until /api/config has loaded
@@ -108,7 +109,12 @@ export default function AdvancedPage(props) {
               ttft_s: design.ttft_s,
               tokens_per_s: design.tokens_per_s,
               label: "Your design · " + P + "×" + P + "/" + bits + "-bit",
+              // a table row of its own only when it isn't one of the 9 (those rows are highlighted instead)
+              row: [4, 8, 16].includes(P)
+                ? null
+                : ["Yours", shortDesignName(P, bits), design.f_mhz, formatSeconds(design.ttft_s), formatRate(design.tokens_per_s)],
             }}
+            tableBelow
           />
           <ResourcesCard estimate={design} sweep={sweep} limits={props.config ? props.config.chip_limits : CHIP_LIMITS} />
           <EstimateCheckCard />
