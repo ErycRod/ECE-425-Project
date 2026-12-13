@@ -5,7 +5,7 @@ An interactive learning site for ECE 425/525 (University of Arizona, Fall 2026),
 
 **Live site:** https://lcasertano-edgevlm-lab.hf.space (backup without the model: https://edgevlm-lab.onrender.com) &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
 
-**Team:** Lucius Casertano, Eryc Rodriguez, Anh Tran
+**Team:** Lucius Casertano, Anh Tran Lecong
 
 ![EdgeVLM Lab, Intermediate level: (A) level tabs, (B) design controls, (C) the answer in one sentence, (D) result cards, (E) linked charts, (F) self-checking tasks](docs/screenshot.png)
 
@@ -156,12 +156,10 @@ results.json   Vivado results for the 9 designs
 ## Team contributions
 
 - **Lucius Casertano:** Verilog systolic array, verification and Vivado synthesis; performance model
-  and resource estimator; the final website (levels, charts, animation, Advanced builder, Code view);
-  accuracy evaluation; deployment.
-- **Eryc Rodriguez:** SmolVLM-256M integration (`eryc_model/vlm.py`, smoke test) and the measured
-  workload profile behind every number.
-- **Anh Tran:** the first FastAPI backend and React page, the Ask-the-model panel, and backend tests
-  that check the API against the performance model.
+  and resource estimator; accuracy evaluation; the levels, charts, animation, Advanced builder and
+  Code view; deployment.
+- **Anh Tran Lecong:** the first FastAPI backend and React page, the Ask-the-model panel, backend tests
+  that check the API against the performance model, and the final visual redesign of the website.
 
 ## Acknowledgments
 
@@ -173,6 +171,8 @@ results.json   Vivado results for the 9 designs
   Matplotlib, React, Vite, Vitest, AMD Vivado, Icarus Verilog.
 - Ideas: systolic arrays (Kung, 1982), the roofline model (Williams et al., 2009), and explorable
   ML explainers such as CNN Explainer and Transformer Explainer. Full references are in the report.
-- Thanks to Dr. Jyotikrishna Dass and Lydia for their mid-project feedback.
+- Thanks to Eryc Rodriguez for the SmolVLM-256M integration (`eryc_model/vlm.py`) and the measured
+  workload profile behind every number.
+- Thanks to Dr. Jyotikrishna Dass and Lydia Obeng for their mid-project feedback.
 
 All icons and figures were made by the team.

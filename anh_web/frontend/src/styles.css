@@ -2036,6 +2036,18 @@ pre.code-block:not(.json-response):not(.wrap) {
   margin-bottom: var(--s5);
 }
 
+.credits {
+  margin-top: var(--s5);
+}
+
+.credits-list {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 15px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
 .codemap-lead {
   margin: 0 0 var(--s4);
   font-size: 15px;
