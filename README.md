@@ -3,7 +3,7 @@
 **How accelerator design choices shape a vision-language model's speed on an edge FPGA.**
 An interactive learning site for ECE 425/525 (University of Arizona, Fall 2026), team P10.
 
-**Live site:** https://lcasertano-edgevlm-lab.hf.space (backup without the model: https://edgevlm-lab.onrender.com) &nbsp;·&nbsp; **Demo video:** VIDEO-LINK &nbsp;·&nbsp; **Code:** this repository
+**Live site:** https://lcasertano-edgevlm-lab.hf.space (backup without the model: https://edgevlm-lab.onrender.com) &nbsp;·&nbsp; **Demo video:** https://youtu.be/WXtzYl4Z364 &nbsp;·&nbsp; **Code:** this repository
 
 **Team:** Lucius Casertano, Anh Tran Lecong
 
