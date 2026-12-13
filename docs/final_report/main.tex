@@ -31,17 +31,16 @@
 
 %% Authors
 \author{%
-  Lucius Casertano,
-  Eryc Rodriguez, and
-  Anh Tran\\[4pt]
+  Lucius Casertano and
+  Anh Tran Lecong\\[4pt]
   Instructor: Jyotikrishna Dass
 }
 
 \authorfooter{
   \item
-    Lucius Casertano, Eryc Rodriguez, and Anh Tran are with the Department of Electrical and
+    Lucius Casertano and Anh Tran Lecong are with the Department of Electrical and
     Computer Engineering, University of Arizona (team P10, ECE 425/525, Fall 2026).
-    E-mail: \{luciuscasertano\,$|$\,ERYC-NETID\,$|$\,ANH-NETID\}@arizona.edu.  % TODO: teammates' e-mails
+    E-mail: \{luciuscasertano\,$|$\,anhtranlecong\}@arizona.edu.
 }
 
 %% Abstract section.
@@ -73,9 +72,9 @@
   \includegraphics[width=\linewidth, alt={Annotated screenshot of the EdgeVLM Lab Intermediate level.}]{teaser}
   \caption{%
     \textbf{EdgeVLM Lab, Intermediate level} (16$\times$16 array, 4-bit weights, 1~GB/s).
-    \textbf{(A)} Level tabs labeled with their Bloom's-taxonomy goals.
+    \textbf{(A)} Level tabs; each level's page names its Bloom's-taxonomy goals (here Apply and Analyze).
     \textbf{(B)} Design controls: array size, bits per weight and memory bandwidth, plus the two-line ``main lesson''.
-    \textbf{(C)} The answer in one sentence: total wait, first word, writing speed and accuracy (amber because 4-bit weights lose 30 points), with the phase that dominates the wait.
+    \textbf{(C)} The answer in one sentence: total wait, first word, writing speed and accuracy (flagged with a warning because 4-bit weights lose 30 points), with the phase that dominates the wait.
     \textbf{(D)} Result cards, each compared with the 4$\times$4/16-bit starting design.
     \textbf{(E)} Linked chart tabs; the tradeoff chart places all nine synthesized designs by first-word time ($x$) and writing speed ($y$), and clicking a point selects that design.
     \textbf{(F)} Tasks tagged Apply or Analyze that tick themselves when the current design meets them, followed by an explain-why question.%
@@ -261,11 +260,15 @@ Bloom level and goals.
 \subsection{Visual Encodings and Coordinated Views}
 \label{sec:visual_design}
 
+\textbf{Visual style.} The interface uses a light, low-ink ``lab datasheet'' style: hairline rules
+instead of boxes, monospaced numbers, thin line icons, and color reserved for meaning (bit width,
+bottleneck type, and warnings), so the few colored marks stand out.
+
 \textbf{Beginner: the mechanics.} Five short steps introduce the pipeline (with each phase tagged
 \textsc{math-limited} or \textsc{memory-limited} and its time on the starting design), a 3$\times$3
 matrix multiply worked by hand, and an animated systolic array (\cref{fig:views}a). Operands from
-$A$ (blue) flow right and from $B$ (orange) flow down; a PE turns amber in the cycle it
-multiplies, shows the product it adds, and turns green when its output is final. The animation
+$A$ (black) flow right and from $B$ (blue) flow down; a PE is outlined in orange in the cycle it
+multiplies, shows the product it adds, and gets a check mark when its output is final. The animation
 replays frames recorded from our cycle-accurate model of the Verilog, not a hand-made cartoon, so
 what the learner sees is what the hardware does (G1).
 
@@ -307,7 +310,7 @@ suspicious: the counts show that answers do change, but as many turn right as wr
     \label{fig:views_b}
   \end{subfigure}%
   \caption{The lowest levels of abstraction. (a) Operands from $A$ flow right and from $B$ flow
-  down; amber PEs multiply in this cycle, green ones are final, and the panel lists the
+  down; orange PEs multiply in this cycle, checked ones are final, and the panel lists the
   multiply-adds that build the selected PE's output. (b) Every result card's number, derived in the
   browser from \cref{eq:roofline} and checked against the API ($\surd$); the larger of compute and
   memory time is highlighted.}
@@ -438,7 +441,7 @@ answers the quick checks. She moves to Intermediate with the starting design (4$
 1~GB/s): a question takes 6~min~48~s, with the first word after 400~s and 3.7~words/s
 (\cref{fig:case1}a). The time split shows the vision encoder is 92\% of the wait. Expecting
 ``smaller numbers are faster,'' she switches to 8-bit (\cref{fig:case1}b). Writing speed doubles to
-7.4~words/s, but the first word now takes 908~s, 2.3$\times$ \emph{slower}, and the card turns amber.
+7.4~words/s, but the first word now takes 908~s, 2.3$\times$ \emph{slower}, and its comparison line turns amber.
 The explain-why question offers four reasons; she picks ``Vivado builds 8-bit multipliers from LUTs
 instead of DSP blocks, so the clock drops from 296 to 130~MHz,'' and the feedback confirms that the
 first word is math-limited, so clock speed matters more than bytes. She then clicks the 16$\times$16
@@ -600,18 +603,15 @@ the sweet spot between speed and correctness on this chip.
 \section*{Team Contributions}
 \label{sec:contributions}
 
-% TODO: all three of us should read and agree with this section before submitting.
 \begin{itemize}
   \item \textbf{Lucius Casertano:} Verilog systolic array, verification and Vivado synthesis;
-  performance model and resource estimator with its validation; the final website (Bloom levels,
-  charts, animation, Advanced builder, Code view); the accuracy evaluation; deployment; demo video
-  walkthrough; and most of this report.
-  \item \textbf{Eryc Rodriguez:} SmolVLM-256M integration (\texttt{vlm.py}, smoke test) and the
-  measured workload profile used by every number; the architecture, insight and limitations part of
-  the video; \cref{sec:discussion} review.
-  \item \textbf{Anh Tran:} the first FastAPI backend and React page, the Ask-the-model panel, and
-  backend tests that check API numbers against the performance model; the problem and design-goals
-  part of the video; \cref{sec:design_goals} review.
+  performance model and resource estimator with its validation; the accuracy evaluation; the Bloom
+  levels, charts, animation, Advanced builder and Code view; deployment; the
+  walkthrough, insight and limitations parts of the video; and most of this report.
+  \item \textbf{Anh Tran Lecong:} the first FastAPI backend and React page, the Ask-the-model panel,
+  backend tests that check API numbers against the performance model, and the final visual redesign
+  of the website; the problem, design-goals and Beginner parts of the video; review of
+  \cref{sec:design_goals}.
 \end{itemize}
 
 
@@ -631,7 +631,9 @@ answers in \cref{fig:accuracy} come from the VQAv2 validation set~\cite{goyal201
 
 
 \acknowledgments{%
-  We thank Dr.\ Jyotikrishna Dass and Lydia for their feedback on the mid-project version. We use
+  We thank Eryc Rodriguez for the SmolVLM-256M integration and the measured workload profile that
+  every number in the tool builds on. We thank Dr.\ Jyotikrishna Dass and Lydia Obeng for their
+  feedback on the mid-project version. We use
   SmolVLM-256M-Instruct (Hugging Face), the VQAv2 dataset, PyTorch, Hugging Face Transformers,
   FastAPI, React, Vite, and AMD Vivado.%
 }
